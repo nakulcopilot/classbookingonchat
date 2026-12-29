@@ -213,12 +213,61 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 .summary-box div:last-child{border:0}
 @media(max-width:700px){.wiz-grid,.plan-pick{grid-template-columns:1fr}.wizard{padding:22px}}
 .blur-num{filter:blur(4px);user-select:none}
+.auth-band{background:linear-gradient(180deg,#ecfdf5,#f7faf9);padding:56px 0 72px}
+.auth-card{max-width:520px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);padding:34px}
+.auth-card h2{margin:0 0 8px}.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#f1f5f4;border-radius:999px;padding:5px;margin:22px 0}
+.auth-tabs button{border:0;background:transparent;padding:11px;border-radius:999px;font-weight:800;cursor:pointer;color:#475569}
+.auth-tabs button.on{background:var(--teal);color:#fff}
+.auth-err{display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:14px;padding:12px 14px;margin:14px 0;font-weight:700;font-size:14px}
+.auth-err.show{display:block}
+body.app-mode header,body.app-mode .hero,body.app-mode #features,body.app-mode #video,body.app-mode #demo,
+body.app-mode #pricing,body.app-mode #setup,body.app-mode #trial,body.app-mode footer{display:none}
+body.auth-mode .hero,body.auth-mode #features,body.auth-mode #video,body.auth-mode #demo,
+body.auth-mode #pricing,body.auth-mode #setup,body.auth-mode #trial,body.auth-mode #console{display:none}
+.app-bar{display:none;background:#0b3b36;color:#fff;padding:14px 0}
+body.app-mode .app-bar{display:block}
+.app-bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.app-bar a{color:#fff;text-decoration:none;font-weight:800}
+.app-user{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
+.btn-light{background:#fff;color:#0b3b36;border:0}
+@media(max-width:700px){.auth-card{padding:24px}}
 </style></head><body>
 <header><div class="wrap nav">
-<a class="logo" href="#top"><span class="logo-mark">💬</span>ClassBookingOnChat</a>
-<nav class="links"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#pricing">Pricing</a><a href="#setup">Setup</a><a href="#console">Console</a><a class="btn btn-teal btn-small" href="#setup" onclick="startSetup()">Start free trial</a></nav>
+<a class="logo" href="/"><span class="logo-mark">💬</span>ClassBookingOnChat</a>
+<nav class="links"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#pricing">Pricing</a><a href="#setup">Setup</a><a href="#console">Demo console</a><span id="navAuth"><a href="/login">Log in</a> <a class="btn btn-teal btn-small" href="/signup">Sign up free</a></span></nav>
 </div></header>
 
+<div class="app-bar"><div class="wrap">
+<a href="/">💬 ClassBookingOnChat</a>
+<div class="app-user"><span id="appUserLabel">My studio</span>
+<a href="/#setup" style="color:#5eead4">⚙ Setup</a>
+<button type="button" class="btn btn-light btn-small" onclick="logout()">Log out</button></div>
+</div></div>
+<section class="auth-band" id="auth" hidden><div class="wrap">
+<div class="auth-card">
+<span class="kicker">Your studio console</span>
+<h2 id="authTitle">Welcome back</h2>
+<p class="sub" id="authSub" style="margin:0">Log in to manage only your studio — schedule, students, bookings and settings.</p>
+<div class="auth-tabs">
+<button type="button" id="authTabLogin" onclick="showAuth('login')">Log in</button>
+<button type="button" id="authTabSignup" onclick="showAuth('signup')">Sign up free</button>
+</div>
+<div class="auth-err" id="authErr"></div>
+<form id="loginForm" onsubmit="return submitLogin(event)">
+<div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" placeholder="you@studio.com" required></div>
+<div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" placeholder="Your password" required></div>
+<button class="btn btn-primary" style="width:100%" id="loginBtn">Log in to my studio →</button>
+<p class="note" style="text-align:center">New here? <a href="/signup">Create your free studio account</a> · Students never log in — they book on WhatsApp.</p>
+</form>
+<form id="signupForm" onsubmit="return submitSignup(event)" hidden>
+<div class="field"><label>Your name (teacher / owner)</label><input name="name" autocomplete="name" placeholder="e.g. Neelam Chaudhari" required></div>
+<div class="field"><label>Studio name</label><input name="studio_name" autocomplete="organization" placeholder="e.g. Sunrise Pilates Studio" required></div>
+<div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" placeholder="you@studio.com" required></div>
+<div class="field"><label>Create password</label><input name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></div>
+<button class="btn btn-primary" style="width:100%" id="signupBtn">Create my studio — 14-day free trial →</button>
+<p class="note" style="text-align:center">No card required. Next: 4-step setup for your WhatsApp number, timetable and plans. Already have an account? <a href="/login">Log in</a></p>
+</form>
+</div></div></section>
 <div class="hero" id="top"><div class="wrap hero-grid">
 <div>
 <span class="eyebrow">● WhatsApp booking for studios</span>
@@ -302,7 +351,7 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 
 <div class="wizard" id="wizard">
 <h3>🚀 Set up your studio</h3>
-<p class="wiz-sub">4 short steps. We create your studio, timetable, student plans and 14-day trial instantly — resume anytime with your reference.</p>
+<p class="wiz-sub">4 short steps. We create your login, studio, timetable, student plans and 14-day trial instantly — then manage everything privately at <b>/app</b>.</p>
 <div class="resume-row">
 <div class="field"><label>Already started? Resume with your reference</label><input id="resumeRef" placeholder="e.g. CB-AB12CD" autocomplete="off"></div>
 <button type="button" class="btn btn-ghost" onclick="resumeSetup()">Resume setup</button>
@@ -315,7 +364,9 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 <div class="wiz-grid">
 <div class="field"><label>Studio name *</label><input name="studio_name" placeholder="e.g. Sunrise Pilates Studio" required></div>
 <div class="field"><label>Your name (teacher / owner)</label><input name="owner_name" placeholder="e.g. Neelam Chaudhari"></div>
-<div class="field"><label>Email</label><input name="email" type="email" placeholder="you@studio.com"></div>
+<div class="field"><label>Email (your login) *</label><input name="email" type="email" autocomplete="email" placeholder="you@studio.com" required></div>
+<div class="field"><label>Create password *</label><input name="account_password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters — for /app login">
+<div class="hint" id="wizPasswordHint">This creates your private studio login. Already signed up? Use the same email + password, or log in first.</div></div>
 <div class="field"><label>City</label><input name="city" placeholder="e.g. Nagpur"></div>
 <div class="field"><label>Country</label><select name="country" id="wizCountry" onchange="countryChanged()">
 <option>India</option><option>France</option><option>UAE</option><option>United States</option><option>United Kingdom</option><option>Other</option></select>
@@ -385,7 +436,7 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 <div class="ref-box"><small style="color:var(--muted);font-weight:800">YOUR SETUP REFERENCE — SAVE IT</small><br><b id="setupRefOut">—</b>
 <div style="margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
 <button type="button" class="btn btn-ghost btn-small" onclick="copyResume()">📋 Copy resume link</button>
-<a class="btn btn-teal btn-small" href="#console">Open studio console</a>
+<a class="btn btn-teal btn-small" href="/app">Open my studio console →</a>
 </div></div>
 <div class="success" id="setupDone" style="display:block"></div>
 <h4 style="margin:20px 0 4px">Go-live checklist</h4>
@@ -432,10 +483,10 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 </div></section>
 
 <section class="console-band" id="console"><div class="wrap">
-<span class="kicker">Studio console</span><h2>One calm screen for the whole studio.</h2>
-<p class="sub">Schedule, students, bookings, payments, messages and settings — backed by Postgres transactions, so seats and credits can never double-book. Sample <b>Demo</b> data below shows exactly what your studio will look like. Try adding a student or booking.</p>
+<span class="kicker" id="consoleKicker">Demo studio console</span><h2 id="consoleHeading">One calm screen for the whole studio.</h2>
+<p class="sub" id="consoleSub">Schedule, students, bookings, payments, messages and settings — backed by Postgres transactions, so seats and credits can never double-book. <b>Public demo below</b> with sample data — <a href="/signup">sign up free</a> or <a href="/login">log in</a> for your own private studio console at <b>/app</b>.</p>
 <div class="console-shell">
-<div class="console-top"><div><h3 id="consoleTitle">Pilates With Neelam · Demo studio</h3><p id="consoleMeta">Asia/Kolkata · Growth plan · Trial</p></div><span class="pill green" id="dbPill">● Checking…</span></div>
+<div class="console-top"><div><h3 id="consoleTitle">Pilates With Neelam · Demo studio</h3><p id="consoleMeta">Asia/Kolkata · Growth plan · Trial</p></div><span class="pill amber" id="modePill">DEMO</span> <span class="pill green" id="dbPill">● Checking…</span></div>
 <div class="tabs" id="tabs"></div>
 <div class="panel" id="panel"><div class="empty">Loading console…</div></div>
 </div>
@@ -466,7 +517,46 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const fmtDate=v=>{if(!v)return'—';const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true})};
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3400)}
-async function api(path,opts){const r=await fetch(path,opts);let d=null;try{d=await r.json()}catch(e){}if(!r.ok){const e=new Error((d&&d.error)||('Request failed '+r.status));e.fields=d&&d.fields;e.status=r.status;throw e}return d}
+async function api(path,opts){const r=await fetch(path,{credentials:'same-origin',...(opts||{})});let d=null;try{d=await r.json()}catch(e){}if(!r.ok){const e=new Error((d&&d.error)||('Request failed '+r.status));e.fields=d&&d.fields;e.status=r.status;e.login_url=d&&d.login_url;throw e}return d}
+const APP_MODE=location.pathname==='/app'||location.pathname.startsWith('/app/');
+const AUTH_MODE=location.pathname==='/login'||location.pathname==='/signup';
+const API_BASE=APP_MODE?'/api':'/api/demo';
+let currentUser=null,currentStudio=null;
+function showAuth(mode){
+  $('auth').hidden=false;document.body.classList.add('auth-mode');
+  const signup=mode==='signup';
+  $('loginForm').hidden=signup;$('signupForm').hidden=!signup;
+  $('authTabLogin').classList.toggle('on',!signup);$('authTabSignup').classList.toggle('on',signup);
+  $('authTitle').textContent=signup?'Create your studio':'Welcome back';
+  $('authSub').textContent=signup?'Free 14-day trial. Your own private console — students book on WhatsApp, no app for them.':'Log in to manage only your studio — schedule, students, bookings and settings.';
+  $('authErr').classList.remove('show');
+  try{history.replaceState(null,'',signup?'/signup':'/login')}catch(e){}}
+function authError(msg){const e=$('authErr');e.textContent=msg;e.classList.add('show')}
+async function submitLogin(e){e.preventDefault();const f=new FormData(e.target);const btn=$('loginBtn');
+  btn.disabled=true;btn.textContent='Logging in…';
+  try{await api('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({email:f.get('email'),password:f.get('password')})});
+    location.href='/app';}
+  catch(err){authError(err.message||'Could not log in');btn.disabled=false;btn.textContent='Log in to my studio →'}
+  return false}
+async function submitSignup(e){e.preventDefault();const f=new FormData(e.target);const btn=$('signupBtn');
+  btn.disabled=true;btn.textContent='Creating your studio…';
+  try{await api('/api/auth/signup',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({name:f.get('name'),studio_name:f.get('studio_name'),email:f.get('email'),password:f.get('password')})});
+    location.href='/app';}
+  catch(err){authError(err.fields?Object.values(err.fields).join(' · '):(err.message||'Could not sign up'));
+    btn.disabled=false;btn.textContent='Create my studio — 14-day free trial →'}
+  return false}
+async function logout(){try{await api('/api/auth/logout',{method:'POST'})}catch(e){}location.href='/login'}
+async function refreshAuthNav(){
+  try{const me=await api('/api/auth/me');currentUser=me.user;currentStudio=me.studio;
+    $('navAuth').innerHTML=`<a href="/app">My studio</a> <button type="button" class="btn btn-ghost btn-small" onclick="logout()">Log out</button>`;
+    const lbl=$('appUserLabel');if(lbl)lbl.textContent=`${me.studio?.name||'My studio'} · ${me.user?.email||''}`;
+    const hint=$('wizPasswordHint');if(hint)hint.textContent='You are logged in as '+(me.user?.email||'')+' — setup will update your studio. Password field can stay blank.';
+    try{const f=wizForm();const setIfEmpty=(n,v)=>{if(f.elements[n]&&!f.elements[n].value&&v)f.elements[n].value=v};
+      setIfEmpty('email',me.user?.email);setIfEmpty('owner_name',me.user?.name);setIfEmpty('studio_name',me.studio?.name);}catch(e){}
+    return me;}
+  catch(e){currentUser=null;currentStudio=null;return null}}
 
 /* ---------- Pricing ---------- */
 const PLANS=[
@@ -492,7 +582,7 @@ $('setupSteps').innerHTML=SETUP.map((s,i)=>`<div class="shot"><div class="shot-u
 let demoCredits=7,demoBookings=[];
 function bubble(text,who){const d=document.createElement('div');d.className='bubble '+who;d.innerHTML=esc(text)+`<span class="time">${new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}${who==='out'?' ✓✓':''}</span>`;$('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight;return d}
 function botReply(text){const t=bubble('typing…','in');setTimeout(()=>{t.innerHTML=esc(text)+`<span class="time">${new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</span>`;$('chat').scrollTop=$('chat').scrollHeight},550)}
-async function classLines(){try{const cs=await api('/api/classes');if(cs.length)return cs.slice(0,4).map(c=>`• ${c.title} — ${fmtDate(c.starts_at)} (${Math.max(0,(c.capacity||6)-(c.booked||0))} seats left)`).join('\n')}catch(e){}return'• Mat Pilates — tomorrow 5:00 PM (4 seats left)\n• Reformer — tomorrow 7:00 PM (5 seats left)'}
+async function classLines(){try{const cs=await api(API_BASE+'/classes');if(cs.length)return cs.slice(0,4).map(c=>`• ${c.title} — ${fmtDate(c.starts_at)} (${Math.max(0,(c.capacity||6)-(c.booked||0))} seats left)`).join('\n')}catch(e){}return'• Mat Pilates — tomorrow 5:00 PM (4 seats left)\n• Reformer — tomorrow 7:00 PM (5 seats left)'}
 async function sendChat(raw){const text=(raw||'').trim();if(!text)return;bubble(text,'out');const q=text.toLowerCase();
 if(/^(hi|hello|hey|menu|help)/.test(q))return botReply('Hi Priya! 👋 Welcome to Pilates With Neelam.\n\nTap below or just type naturally:\n• “show classes”\n• “book tomorrow 5pm”\n• “credits”');
 if(q.includes('class')||q.includes('slot')||q.includes('show'))return botReply('Here are the next classes:\n'+await classLines()+'\n\nReply “book tomorrow 5pm” to grab a seat.');
@@ -501,7 +591,7 @@ if(q.includes('my booking')||q.includes('upcoming'))return botReply(demoBookings
 if(q.includes('cancel')){if(demoBookings.length){const b=demoBookings.pop();demoCredits++;refreshDemo();return botReply(`Cancelled ${b}. Your credit is refunded — ${demoCredits} credits left.`)}return botReply('You have no booking to cancel right now.')}
 if(q.includes('book')){if(demoCredits<=0)return botReply('You are out of credits. Reply “renew” and we will send a payment link.');
 demoCredits--;const label='Mat Pilates — tomorrow 5:00–6:00 PM';demoBookings.push(label);refreshDemo();
-try{const cs=await api('/api/classes');if(cs[0])await api('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({student:'Priya Sharma',class_id:cs[0].id,class_title:cs[0].title})})}catch(e){}
+try{const cs=await api(API_BASE+'/classes');if(cs[0])await api(API_BASE+'/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({student:'Priya Sharma',class_id:cs[0].id,class_title:cs[0].title})})}catch(e){}
 return botReply(`✅ Booked! ${label}.\nCredits left: ${demoCredits}.\nWe will remind you tomorrow evening and 2 hours before class.`)}
 if(q.includes('renew')||q.includes('pay'))return botReply('Renew Plan A (8 classes) for ₹3,000 — payment link will appear here once Razorpay is connected. Your credits activate instantly on payment.');
 if(q.includes('demo')||q.includes('trial'))return botReply('Your first demo class is free 🎉\n'+await classLines()+'\nReply “book tomorrow 5pm” to reserve your demo seat.');
@@ -509,7 +599,7 @@ return botReply('I can help with bookings 😊 Try “show classes”, “book t
 function composerSend(e){e.preventDefault();const v=$('composerInput').value;$('composerInput').value='';sendChat(v);return false}
 bubble('Hi Priya! 👋 Welcome to Pilates With Neelam. Reply “show classes” or tap a button below to book.','in');
 
-async function refreshDemo(){try{const[o,cs]=await Promise.all([api('/api/overview'),api('/api/classes')]);
+async function refreshDemo(){if(APP_MODE||AUTH_MODE)return;try{const[o,cs]=await Promise.all([api(API_BASE+'/overview'),api(API_BASE+'/classes')]);
 $('demoKpis').innerHTML=[['Students',o.students],['Classes',o.classes],['Bookings',o.bookings],['Revenue',inr(o.revenue)]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
 $('demoClasses').innerHTML=(cs.length?cs:[{title:'Mat Pilates',starts_at:Date.now()+864e5,capacity:6,booked:2}]).slice(0,4).map(c=>{const cap=c.capacity||6,bk=c.booked||0;return`<div class="class-row"><div><b>${esc(c.title)}</b><br><span style="color:var(--muted)">${fmtDate(c.starts_at)}</span><div class="bar"><i style="width:${Math.min(100,bk/cap*100)}%"></i></div></div><span class="seats">${bk}/${cap} booked</span></div>`}).join('');
 }catch(e){$('demoKpis').innerHTML='<div class="kpi"><small>Status</small><b>Demo</b></div>'}}
@@ -575,7 +665,7 @@ function renderSchedule(){
  const months={};rows.forEach(c=>{const d=new Date(c.starts_at);const mk=d.toLocaleDateString('en-IN',{month:'long',year:'numeric'});const dk=d.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'});(months[mk]??={});(months[mk][dk]??=[]).push(c)});
  const body=Object.entries(months).map(([mk,days],mi)=>`<details class="month" ${mi===0?'open':''}><summary><span>📅 ${mk}</span><span class="pill teal">${Object.values(days).flat().length} classes</span></summary>
  ${Object.entries(days).map(([dk,cs],di)=>`<details class="day" ${mi===0&&di<2?'open':''}><summary><span>${dk}</span><span style="color:var(--muted);font-size:13px">${cs.length} classes · ${cs.reduce((a,c)=>a+(c.booked||0),0)} booked</span></summary><div class="day-classes">
- ${cs.map(c=>{const cap=c.capacity||6,bk=c.booked||0,left=Math.max(0,cap-bk);const names=c.attendees||ATTENDEES.slice(0,Math.min(bk,6));
+ ${cs.map(c=>{const cap=c.capacity||6,bk=c.booked||0,left=Math.max(0,cap-bk);const names=c.attendees||(APP_MODE?[]:ATTENDEES.slice(0,Math.min(bk,6)));
  return`<div class="class-card"><div><h5>${esc(c.title)} · ${new Date(c.starts_at).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</h5><p>${bk}/${cap} booked · <b>${left?left+' seats left':'Full — waitlist open'}</b></p><div class="seatbar"><i style="width:${Math.min(100,bk/cap*100)}%"></i></div></div><div class="attendees"><b>Attending</b><br>${names.length?names.map(esc).join(', '):'No bookings yet'}<br>${pill(left?'scheduled':'full')}</div></div>`}).join('')}
  </div></details>`).join('')}</details>`).join('')||'<div class="empty">No classes in this range.</div>';
  $('schedBody').innerHTML=body;$('schedCount').textContent=rows.length+' classes shown';
@@ -605,8 +695,8 @@ function normalizeSettings(raw={}){const r=(raw&&typeof raw==='object')?raw:{};
  plan_ab_days:normDays(r.plan_ab_days,SETTINGS_DEFAULTS.plan_ab_days),
  plan_c_days:normDays(r.plan_c_days,SETTINGS_DEFAULTS.plan_c_days),
  allow_data_export:r.allow_data_export!==false&&r.allow_data_export!=='false'}}
-function localSettings(){try{const v=localStorage.getItem(SETTINGS_KEY);return v?JSON.parse(v):null}catch(e){return null}}
-function persistLocalSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(studioSettings))}catch(e){}}
+function localSettings(){if(APP_MODE)return null;try{const v=localStorage.getItem(SETTINGS_KEY);return v?JSON.parse(v):null}catch(e){return null}}
+function persistLocalSettings(){if(APP_MODE)return;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(studioSettings))}catch(e){}}
 const fmtTime12=t=>{const[h,m]=String(t||'19:00').split(':').map(Number);if(!Number.isFinite(h))return'7:00 PM';
  const ap=h>=12?'PM':'AM';return((h%12)||12)+':'+String(m||0).padStart(2,'0')+' '+ap};
 const fmtDays=a=>normDays(a,[]).map(d=>DAY_NAMES[d]).join('/')||'—';
@@ -622,8 +712,8 @@ function renderSettings(){
  $('panel').innerHTML=`<div class="panel-head"><h4>⚙ Studio settings</h4>
  <span class="settings-actions"><span class="pill teal">Teacher-editable</span>
  <button class="btn btn-ghost btn-small" onclick="openSettingsEditor('all')">⚙ Edit all</button>
- <button class="btn btn-ghost btn-small" onclick="resetDemoSettings()">↺ Reset demo</button></span></div>
- <div class="settings-note">👆 Try it — tap the ⚙ gear on any card to edit. Your changes save instantly in this demo, exactly like they will for your studio.</div>
+ ${APP_MODE?'':'<button class="btn btn-ghost btn-small" onclick="resetDemoSettings()">↺ Reset demo</button>'}</span></div>
+ <div class="settings-note">${APP_MODE?'👆 Tap the ⚙ gear on any card to edit your studio rules — saved to your studio only.':'👆 Try it — tap the ⚙ gear on any card to edit. This is the public demo; your real studio settings live privately at /app after signup.'}</div>
  <div class="settings-grid">${settingCards().map(([id,title,body])=>`
  <div class="card setting-card" onclick="openSettingsEditor('${id}')">
  <button type="button" class="gear-btn" aria-label="Edit ${esc(title)}" title="Edit ${esc(title)}" onclick="event.stopPropagation();openSettingsEditor('${id}')">⚙</button>
@@ -676,7 +766,7 @@ function openSettingsEditor(group){editingSetting=group;settingsReturnFocus=docu
 function closeSettingsEditor(){$('settingsModal').hidden=true;document.body.style.overflow='';editingSetting=null;
  if(settingsReturnFocus&&settingsReturnFocus.focus)settingsReturnFocus.focus()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settingsModal').hidden)closeSettingsEditor()});
-async function syncSettings(){try{const saved=await api('/api/settings',{method:'PATCH',
+async function syncSettings(){try{const saved=await api(API_BASE+'/settings',{method:'PATCH',
  headers:{'Content-Type':'application/json'},body:JSON.stringify(studioSettings)});
  if(saved&&typeof saved==='object')studioSettings=normalizeSettings({...studioSettings,...saved});
  persistLocalSettings();return true}catch(e){return false}}
@@ -696,7 +786,7 @@ async function saveSettingsEditor(e){e.preventDefault();const f=new FormData(e.t
  const btn=$('settingsSaveBtn');btn.disabled=true;
  const synced=await syncSettings();btn.disabled=false;
  if(current==='settings')renderSettings();
- toast(synced?'⚙ Settings saved ✓':'⚙ Saved in this demo ✓ — applies to your studio after setup');
+ toast(synced?'⚙ Settings saved ✓':(APP_MODE?'Could not save — please log in again':'⚙ Saved in this demo ✓ — applies to your studio after setup'));
  return false}
 async function resetDemoSettings(){studioSettings={...SETTINGS_DEFAULTS};
  try{localStorage.removeItem(SETTINGS_KEY)}catch(e){}
@@ -707,21 +797,21 @@ async function resetDemoSettings(){studioSettings={...SETTINGS_DEFAULTS};
 
 async function loadScreen(id){current=id;renderTabs();$('panel').innerHTML='<div class="empty">Loading…</div>';
 try{
-if(id==='overview'){let o=await api('/api/overview');const demoOv=(o.students||0)<4;if(demoOv)o={...o,students:48,classes:37,bookings:126,revenue:86400};const s=o.studio||{};
+if(id==='overview'){let o=await api(API_BASE+'/overview');const demoOv=!APP_MODE&&(o.students||0)<4;if(demoOv)o={...o,students:48,classes:37,bookings:126,revenue:86400};const s=o.studio||{};
 $('consoleTitle').textContent=(s.name||'Demo studio');$('consoleMeta').textContent=`${s.timezone||'Asia/Kolkata'} · ${s.plan||'growth'} plan · ${s.status||'trial'}${s.trial_ends?' · trial ends '+fmtDate(s.trial_ends):''}`;
 $('panel').innerHTML=`<div class="panel-head"><h4>Overview</h4><button class="btn btn-teal btn-small" onclick="loadScreen('overview')">↻ Refresh</button></div>
-${demoOv?demoBanner('Overview preview.'):''}<div class="stat-grid">
+${demoOv?demoBanner('Overview preview.'):''}${APP_MODE&&!o.students&&!o.classes?'<div class="demo-banner"><span class="pill teal">GETTING STARTED</span><span>Finish the <a href="/#setup">4-step setup</a> to generate your timetable, then add students or share your WhatsApp booking number.</span></div>':''}<div class="stat-grid">
 <div class="stat"><small>Active students</small><b>${o.students}</b><p>Across all plans</p></div>
 <div class="stat"><small>Upcoming classes</small><b>${o.classes}</b><p>Seats enforced in Postgres</p></div>
 <div class="stat"><small>Bookings</small><b>${o.bookings}</b><p>Booked via WhatsApp & console</p></div>
 <div class="stat"><small>Revenue collected</small><b>${inr(o.revenue)}</b><p>UPI, cards & cash recorded</p></div>
 </div><p class="note">Teacher alert goes out 1 hour before each class with attending names. Students are reminded the previous evening and 2 hours before.</p>`;return}
-if(id==='classes'){let rows=[];try{rows=await api('/api/classes')}catch(e){}
+if(id==='classes'){let rows=[];try{rows=await api(API_BASE+'/classes')}catch(e){}
 const upcoming=(rows||[]).filter(c=>new Date(c.starts_at)>=new Date(new Date().toDateString()));
-const isDemo=upcoming.length<8;schedCache=isDemo?demoClasses():upcoming;schedRange='7';
+const isDemo=!APP_MODE&&upcoming.length<8;schedCache=isDemo?demoClasses():upcoming;schedRange='7';
 $('panel').innerHTML=`<div class="panel-head"><h4>Schedule</h4><div class="sched-tools"><button data-range="7" onclick="setSchedRange('7')">Next 7 days</button><button data-range="31" onclick="setSchedRange('31')">This month</button><span class="pill teal" id="schedCount"></span></div></div>
 ${isDemo?demoBanner('Schedule preview with sample attendees.'):''}<p class="note" style="margin-top:0">Grouped by month, then day. Tap a day to expand or collapse — no endless list.</p><div id="schedBody"></div>`;renderSchedule();return}
-if(id==='students'){let rows=await api('/api/students');const isDemo=rows.length<4;if(isDemo)rows=DEMO_STUDENTS;
+if(id==='students'){let rows=await api(API_BASE+'/students');const isDemo=!APP_MODE&&rows.length<4;if(isDemo)rows=DEMO_STUDENTS;
 $('panel').innerHTML=`<div class="panel-head"><h4>Students</h4><span class="pill teal">${rows.length} students</span></div>${isDemo?demoBanner('Student list preview.'):''}
 <form class="inline-form" onsubmit="return addStudent(event)">
 <div><label>Full name</label><input name="name" placeholder="e.g. Ananya Verma" required></div>
@@ -729,31 +819,31 @@ $('panel').innerHTML=`<div class="panel-head"><h4>Students</h4><span class="pill
 <div><label>Plan</label><select name="plan"><option>Plan A</option><option>Plan B</option><option>Plan C</option></select></div>
 <button class="btn btn-teal">+ Add student</button></form>`+
 table(['Student','WhatsApp','Plan','Credits','Status','Note'],rows.map(s=>`<tr><td><span class="avatar-sm">${initials(s.name)}</span><b>${esc(s.name)}</b></td><td>${esc(s.phone)}</td><td>${esc(s.plan||'—')}</td><td><b>${s.credits??'—'}</b></td><td>${pill(s.status||'active')}</td><td>${esc(s.note||'—')}</td></tr>`));return}
-if(id==='bookings'){let[rows,cs]=await Promise.all([api('/api/bookings'),api('/api/classes')]);const isDemo=rows.length<4;if(isDemo)rows=DEMO_BOOKINGS;if(!cs.length)cs=demoClasses().slice(0,6).map((c,i)=>({id:i+1,...c}));
+if(id==='bookings'){let[rows,cs]=await Promise.all([api(API_BASE+'/bookings'),api(API_BASE+'/classes')]);const isDemo=!APP_MODE&&rows.length<4;if(isDemo)rows=DEMO_BOOKINGS;if(!APP_MODE&&!cs.length)cs=demoClasses().slice(0,6).map((c,i)=>({id:i+1,...c}));
 $('panel').innerHTML=`<div class="panel-head"><h4>Bookings</h4><span class="pill teal">${rows.length} bookings</span></div>${isDemo?demoBanner('Bookings preview — most arrive on WhatsApp.'):''}
 <form class="inline-form" onsubmit="return addBooking(event)">
 <div><label>Student name</label><input name="student" placeholder="Student name" required></div>
 <div><label>Class</label><select name="class_id">${cs.map(c=>`<option value="${c.id}">${esc(c.title)} · ${fmtDate(c.starts_at)} (${Math.max(0,(c.capacity||6)-(c.booked||0))} seats)</option>`).join('')}</select></div>
 <button class="btn btn-teal">Book seat</button></form>`+
 table(['Student','Class','Source','Status','Booked on'],rows.map(b=>`<tr><td><span class="avatar-sm">${initials(b.student||b.student_id)}</span><b>${esc(b.student||('Student #'+b.student_id))}</b></td><td>${esc(b.class_title||('Class #'+b.class_id))}</td><td>${esc(b.source||'WhatsApp')}</td><td>${pill(b.status||'booked')}</td><td>${fmtDate(b.created_at)}</td></tr>`));return}
-if(id==='payments'){let rows=await api('/api/payments');const isDemo=rows.length<3;if(isDemo)rows=DEMO_PAYMENTS;const total=rows.reduce((a,p)=>a+Number(p.amount||0),0);
+if(id==='payments'){let rows=await api(API_BASE+'/payments');const isDemo=!APP_MODE&&rows.length<3;if(isDemo)rows=DEMO_PAYMENTS;const total=rows.reduce((a,p)=>a+Number(p.amount||0),0);
 $('panel').innerHTML=`<div class="panel-head"><h4>Plans & payments</h4><span class="pill green">Collected ${inr(total)}</span></div>${isDemo?demoBanner('Payments preview.'):''}`+
 table(['Student','Amount','Method','Status','Note','Date'],rows.map(p=>`<tr><td><b>${esc(p.student||('Student #'+p.student_id))}</b></td><td><b>${inr(p.amount)}</b></td><td>${esc(p.method||'—')}</td><td>${pill(p.status||'paid')}</td><td>${esc(p.note||'—')}</td><td>${fmtDate(p.created_at)}</td></tr>`))+
 `<p class="note">Razorpay subscriptions (UPI autopay + cards) plug in here — reminders at 7/3/1 days, 5-day grace, auto-pause and instant resume on payment.</p>`;return}
-if(id==='messages'){let rows=[];try{rows=await api('/api/messages')}catch(e){}
-const isDemo=!rows.length||rows.length<3;
+if(id==='messages'){let rows=[];try{rows=await api(API_BASE+'/messages')}catch(e){}
+const isDemo=!APP_MODE&&(!rows.length||rows.length<3);
 const threads=isDemo?DEMO_MESSAGES:[{name:'WhatsApp inbox',items:rows.map(m=>[m.direction==='out'?'out':'in',String(m.body||''),0])}];
 $('panel').innerHTML=`<div class="panel-head"><h4>WhatsApp messages</h4><span class="pill teal">${threads.length} conversations</span></div>
 ${isDemo?demoBanner('Message preview — exactly how students chat with your studio.'):''}
 <div class="msg-list">${threads.map(t=>`<div class="msg-thread"><h5>💬 ${esc(t.name)}</h5><div class="wa">${t.items.map(([dir,body,mins])=>`<div class="wa-b ${dir}">${esc(body)}<small>${new Date(Date.now()+(mins||0)*6e4).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}${dir==='out'?' ✓✓':''}</small></div>`).join('')}</div></div>`).join('')}</div>`;return}
-if(id==='settings'){let apiSettings={};try{apiSettings=await api('/api/settings')}catch(e){}
+if(id==='settings'){let apiSettings={};try{apiSettings=await api(API_BASE+'/settings')}catch(e){}
 studioSettings=normalizeSettings({...SETTINGS_DEFAULTS,...(apiSettings||{}),...(localSettings()||{})});
 renderSettings();return}
 }catch(err){$('panel').innerHTML=`<div class="empty">Could not load ${esc(id)} — ${esc(err.message)}. <button class="btn btn-ghost btn-small" onclick="loadScreen('${id}')">Retry</button></div>`}}
 async function addStudent(e){e.preventDefault();const f=new FormData(e.target);
-try{await api('/api/students',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(f))});toast('Student added ✓');loadScreen('students');refreshDemo()}catch(err){toast(err.message)}return false}
+try{await api(API_BASE+'/students',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(f))});toast('Student added ✓');loadScreen('students');refreshDemo()}catch(err){toast(err.message)}return false}
 async function addBooking(e){e.preventDefault();const f=new FormData(e.target);const data=Object.fromEntries(f);data.class_id=Number(data.class_id);
-try{await api('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toast('Seat booked ✓');loadScreen('bookings');refreshDemo()}catch(err){toast(err.message==='Class full'?'That class is full — waitlist offered on WhatsApp':err.message)}return false}
+try{await api(API_BASE+'/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toast('Seat booked ✓');loadScreen('bookings');refreshDemo()}catch(err){toast(err.message==='Class full'?'That class is full — waitlist offered on WhatsApp':err.message)}return false}
 
 /* ---------- Active setup wizard ---------- */
 const WIZ_LABELS=['1 · Studio','2 · WhatsApp','3 · Timetable & plans','4 · Billing','5 · Checklist'];
@@ -775,8 +865,10 @@ function markInvalid(name,bad){const el=wizForm().elements[name];if(el)el.classL
 function validateStep(step){
   hideWizErr();let ok=true,msg='';
   if(step===1){ok=markInvalid('studio_name',fieldVal('studio_name').length<2)&&ok;
-    const em=fieldVal('email');ok=markInvalid('email',em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))&&ok;
-    if(!ok)msg='Please add your studio name (and a valid email if given).'}
+    const em=fieldVal('email');ok=markInvalid('email',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))&&ok;
+    const pw=fieldVal('account_password');
+    ok=markInvalid('account_password',!currentUser&&pw.length<8)&&ok;
+    if(!ok)msg=currentUser?'Please add your studio name and a valid email.':'Please add studio name, your login email and a password (8+ characters) — this creates your private /app console.'}
   if(step===2){const p=fieldVal('whatsapp_number').replace(/[\s()-]/g,'');
     ok=markInvalid('whatsapp_number',!/^\+?\d{8,15}$/.test(p))&&ok;
     const t=fieldVal('teacher_phone').replace(/[\s()-]/g,'');
@@ -808,6 +900,7 @@ function collectSetup(){
     return{time,title,capacity:+fieldVal('capacity')||6,days}});
   return{
     ref:setupRef||undefined,
+    account:{name:fieldVal('owner_name'),email:fieldVal('email'),password:fieldVal('account_password')},
     studio:{name:fieldVal('studio_name'),owner_name:fieldVal('owner_name'),email:fieldVal('email'),city:fieldVal('city'),
       country,timezone:d.tz,language:d.lang==='Français'?'fr':'en',type:fieldVal('studio_type')},
     whatsapp:{number:fieldVal('whatsapp_number'),teacher_number:fieldVal('teacher_phone')||fieldVal('whatsapp_number'),
@@ -843,7 +936,7 @@ async function submitSetup(){
 function applySetupResult(d){
   setupRef=d.ref;setupChecklist=d.checklist;
   $('setupRefOut').textContent=d.ref;$('resumeRef').value=d.ref;
-  $('setupDone').textContent=`✅ ${d.studio?.name||'Your studio'} is created — ${d.classes_created} classes generated for the next 14 days, 14-day ${d.studio?.plan||''} trial active. Resume anytime: ${location.origin}${d.resume_url}`;
+  $('setupDone').textContent=`✅ ${d.studio?.name||'Your studio'} is created — ${d.classes_created} classes generated for the next 14 days, 14-day ${d.studio?.plan||''} trial active. Your private console: ${location.origin}/app (log in with your email). Resume setup anytime after login: ${location.origin}${d.resume_url}`;refreshAuthNav();
   renderChecklist();saveDraft();
   try{history.replaceState(null,'',d.resume_url)}catch(e){}}
 function renderChecklist(){if(!setupChecklist)return;
@@ -854,7 +947,7 @@ async function markChecklist(key){
   try{const d=await api('/api/setup/'+encodeURIComponent(setupRef),{method:'PATCH',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({checklist:{[key]:true}})});
     applySetupResult(d);toast('Checklist updated ✓')}
-  catch(err){toast(err.message||'Could not update checklist')}}
+  catch(err){if(err.status===401){toast('Please log in to update your studio');setTimeout(()=>location.href='/login',1000)}else toast(err.message||'Could not update checklist')}}
 function copyResume(){if(!setupRef)return;const url=location.origin+'/?setup='+setupRef+'#setup';
   if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast('Resume link copied ✓'));
   else toast(url)}
@@ -886,11 +979,11 @@ async function resumeSetup(ref){
   try{const d=await api('/api/setup/'+encodeURIComponent(r));
     setupRef=d.ref;setupChecklist=d.checklist;fillWizard(d);applySetupResult(d);
     wizMax=5;wizGo(5);toast('Setup resumed · '+d.ref)}
-  catch(err){showWizErr(err.message==='Setup reference not found'?`Reference ${r} not found — check and retry.`:(err.message||'Could not resume'))}}
+  catch(err){if(err.status===401){showWizErr('This studio has a login — please log in first, then resume setup.');setTimeout(()=>location.href='/login',1200)}else showWizErr(err.message==='Setup reference not found'?`Reference ${r} not found — check and retry.`:(err.message||'Could not resume'))}}
 function startSetup(plan){
   if(plan){renderPlanPick();const el=wizForm().querySelector(`input[name=billing_plan][value="${plan}"]`);if(el)el.checked=true;renderSummary()}
   setTimeout(()=>document.getElementById('wizard').scrollIntoView({behavior:'smooth'}),60)}
-function saveDraft(){try{const d=collectSetup();localStorage.setItem('cb_setup_draft',JSON.stringify({ref:setupRef,data:d,step:wizStep}))}catch(e){}}
+function saveDraft(){try{const d=collectSetup();if(d.account)delete d.account.password;localStorage.setItem('cb_setup_draft',JSON.stringify({ref:setupRef,data:d,step:wizStep}))}catch(e){}}
 function loadDraft(){try{const raw=localStorage.getItem('cb_setup_draft');if(!raw)return;const saved=JSON.parse(raw);
   if(saved.ref)setupRef=saved.ref;
   const d=saved.data||{};fillWizard({studio:{name:d.studio?.name,owner_name:d.studio?.owner_name,email:d.studio?.email,city:d.studio?.city,
@@ -902,7 +995,29 @@ renderPlanPick();loadDraft();renderWizSteps();
 const setupParam=new URLSearchParams(location.search).get('setup');
 if(setupParam)resumeSetup(setupParam);
 
-renderTabs();loadScreen('overview');
-api('/api/health').then(h=>{$('dbPill').textContent=h.db==='postgres'?'● Postgres live':'● Demo mode';$('dbPill').className='pill '+(h.db==='postgres'?'green':'amber')}).catch(()=>{$('dbPill').textContent='● Offline';$('dbPill').className='pill gray'});
+async function boot(){
+  if(APP_MODE){
+    document.body.classList.add('app-mode');
+    const me=await refreshAuthNav();
+    if(!me){location.replace('/login');return}
+    $('modePill').textContent='MY STUDIO';$('modePill').className='pill green';
+    $('consoleKicker').textContent='My studio console';
+    $('consoleHeading').textContent=me.studio?.name||'My studio';
+    $('consoleSub').innerHTML='Private console for <b>'+esc(me.studio?.name||'your studio')+'</b> — only you can see this data. Students book on WhatsApp; you manage schedule, students, bookings, payments and settings here.';
+    document.title=(me.studio?.name||'My studio')+' · ClassBookingOnChat';
+    renderTabs();loadScreen('overview');
+    setTimeout(()=>document.getElementById('console').scrollIntoView(),50);
+  }else if(AUTH_MODE){
+    const me=await refreshAuthNav();
+    if(me){location.replace('/app');return}
+    showAuth(location.pathname==='/signup'?'signup':'login');
+    renderTabs();
+  }else{
+    refreshAuthNav();
+    renderTabs();loadScreen('overview');refreshDemo();
+  }
+  api('/api/health').then(h=>{$('dbPill').textContent=h.db==='postgres'?'● Postgres live':'● Demo mode';$('dbPill').className='pill '+(h.db==='postgres'?'green':'amber')}).catch(()=>{$('dbPill').textContent='● Offline';$('dbPill').className='pill gray'});
+}
+boot();
 </script>
 </body></html>
