@@ -40,3 +40,10 @@ Endpoints: /api/health, /api/auth/*, private /api/overview|students|classes|book
 
 ## Launch package
 One Standard package only: **1 teacher, up to 50 students**. India ₹499/month, Europe €35/month, other countries $39/month. Annual billing is 2 months free (pay 10 months). Meta (WhatsApp) message fees are not included. Legacy `starter`/`growth`/`pro` plan values from older clients/data are accepted and normalized to `standard`.
+
+## Weakness fixes (pilot proof, billing, Meta, support, trust)
+- `/#pilot` — Pilates With Neelam live-tested facts only; no testimonial quote until teacher permission.
+- Razorpay: `GET /api/billing/status`, `POST /api/billing/razorpay/subscription|pause|resume|cancel|simulate` (login), `POST /webhook/razorpay` (HMAC signature when `RAZORPAY_WEBHOOK_SECRET` set, idempotent events). Test mode (`sub_test_*`, no charge) until KYC approved + live `RAZORPAY_KEY_ID/SECRET` + `RAZORPAY_PLAN_ID` (annual: `RAZORPAY_ANNUAL_PLAN_ID`). Payment failure → `past_due` + 5-day grace (booking on) → auto-`paused` (booking gated) → resume on payment.
+- Meta Embedded Signup prep: `GET /api/meta/status`, `POST /api/meta/embedded-signup/session|complete` (login). Launch needs `META_APP_ID`, `META_EMBEDDED_SIGNUP_CONFIG_ID`, `META_APP_SECRET` + Tech Provider approval; until then session returns 503 with checklist and complete records `pending`, never "connected".
+- AI support: `GET /api/support/faqs`, `POST /api/support/ask` + `/#support` UI; unknown questions hand off to support@classbookingonchat.com.
+- Trust/status: `GET /api/status` + `/#trust` — live vs test vs pending-approval labelled honestly.

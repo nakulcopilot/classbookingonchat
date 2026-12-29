@@ -2,7 +2,7 @@
 const express=require('express');const path=require('path');const crypto=require('crypto');
 let Pool; try{Pool=require('pg').Pool}catch{}
 const app=express();app.set('trust proxy',1);app.disable('x-powered-by');
-app.use(express.json({limit:'1mb'}));
+app.use(express.json({limit:'1mb',verify:(req,res,buf)=>{req.rawBody=Buffer.from(buf)}}));
 app.use((err,req,res,next)=>{if(err&&(err.type==='entity.parse.failed'||err instanceof SyntaxError))
   return res.status(400).json({ok:false,error:'Invalid JSON'});next(err)});
 // Same-origin guard for cookie-authenticated mutations (defence in depth with SameSite=Lax).
@@ -19,7 +19,7 @@ classes:[{id:1,studio_id:1,title:'Mat Pilates',starts_at:new Date(Date.now()+864
 bookings:[{id:1,studio_id:1,student:'Priya Sharma',class_title:'Mat Pilates',status:'booked'}],
 payments:[{id:1,studio_id:1,student:'Priya Sharma',amount:3000,status:'paid',method:'UPI'}],
 messages:[{id:1,studio_id:1,direction:'in',body:'book tomorrow 5pm',created_at:new Date().toISOString()}],
-users:[],sessions:new Map(),settingsByStudio:{},settings:{demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true},setupSettings:{},leads:[]};
+users:[],sessions:new Map(),subscriptions:[],billingEvents:[],metaConnections:[],settingsByStudio:{},settings:{demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true},setupSettings:{},leads:[]};
 let pool=null;
 if(process.env.DATABASE_URL&&Pool) pool=new Pool({connectionString:process.env.DATABASE_URL});
 async function migrate(){if(!pool)return console.log('In-memory fallback (no DATABASE_URL)');
@@ -64,6 +64,13 @@ CREATE INDEX IF NOT EXISTS idx_studios_setup_ref ON studios(setup_ref);`);
 await pool.query(`UPDATE studios SET plan='standard' WHERE plan IS DISTINCT FROM 'standard';
 UPDATE subscriptions SET plan='standard' WHERE plan IS DISTINCT FROM 'standard';
 UPDATE leads SET plan='standard' WHERE plan IS DISTINCT FROM 'standard'`);
+await pool.query(`ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS cycle TEXT DEFAULT 'monthly';
+ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS currency TEXT DEFAULT 'INR';
+ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS amount NUMERIC;
+ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS grace_ends TIMESTAMPTZ;
+ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
+CREATE TABLE IF NOT EXISTS billing_events(id SERIAL PRIMARY KEY,provider TEXT,event_id TEXT UNIQUE,event_type TEXT,studio_id INT,provider_ref TEXT,status TEXT,payload JSONB,created_at TIMESTAMPTZ DEFAULT now());
+CREATE TABLE IF NOT EXISTS meta_connections(studio_id INT PRIMARY KEY,waba_id TEXT,phone_number_id TEXT,display_name TEXT,status TEXT DEFAULT 'pending',updated_at TIMESTAMPTZ DEFAULT now());`);
 console.log('Postgres migrated + demo seeded');}
 
 // ---------- Auth: email + scrypt password, httpOnly session cookie ----------
@@ -459,7 +466,7 @@ function registerStudioApis(prefix,resolveStudio){
 // Private: login required, always the signed-in user's own studio (studio_id in body/query is ignored).
 app.use('/api',async(req,res,next)=>{
   if(req.path.startsWith('/auth/')||req.path.startsWith('/demo/')||req.path==='/health'||
-     req.path==='/leads'||req.path.startsWith('/setup')||req.path.startsWith('/billing/'))return next();
+     req.path==='/leads'||req.path.startsWith('/setup')||req.path.startsWith('/billing/')||req.path.startsWith('/support/')||req.path==='/status'||req.path==='/meta/status'||req.path.startsWith('/meta/'))return next();
   const priv=['/overview','/studios','/students','/students/import','/export','/classes','/bookings','/payments','/messages','/settings'];
   if(!priv.includes(req.path))return next(); // unknown API -> 404 JSON below
   return requireAuth(req,res,next);});
@@ -765,16 +772,254 @@ app.patch('/api/setup/:ref',optionalAuth,async(req,res)=>{
   }catch(e){console.error('setup patch',e);res.status(500).json({ok:false,error:'Could not update setup'})}
 });
 
-// WhatsApp webhook: verify + subscription gate stub
+// ---------- Weakness fixes: billing, Meta prep, support, trust/status ----------
+// Honest state: Razorpay KYC + Meta Tech Provider approval are external gates.
+// Code below is complete for test mode and switches to live only via env keys.
+const razorpayConfig=()=>{const key=process.env.RAZORPAY_KEY_ID||'',secret=process.env.RAZORPAY_KEY_SECRET||'';
+  const mode=!key?'test_stub':(key.startsWith('rzp_test_')?'test':'live');
+  return {key,secret,webhookSecret:process.env.RAZORPAY_WEBHOOK_SECRET||'',planId:process.env.RAZORPAY_PLAN_ID||'',
+    annualPlanId:process.env.RAZORPAY_ANNUAL_PLAN_ID||'',mode,live:mode==='live'&&!!secret,
+    kyc_status:process.env.RAZORPAY_KYC_STATUS||(mode==='live'?'approved':'in_progress')}};
+const metaConfig=()=>({appId:process.env.META_APP_ID||'',configId:process.env.META_EMBEDDED_SIGNUP_CONFIG_ID||'',
+  hasSecret:!!process.env.META_APP_SECRET,verifyTokenSet:!!process.env.WA_VERIFY_TOKEN,
+  techProviderStatus:process.env.META_TECH_PROVIDER_STATUS||'pending_approval',
+  ready:!!(process.env.META_APP_ID&&process.env.META_EMBEDDED_SIGNUP_CONFIG_ID&&process.env.META_APP_SECRET)});
+const GRACE_DAYS=5;
+async function getSubscription(studioId){
+  if(pool){const r=await pool.query('SELECT * FROM subscriptions WHERE studio_id=$1 ORDER BY id DESC LIMIT 1',[studioId]);return r.rows[0]||null}
+  return [...mem.subscriptions].reverse().find(x=>+x.studio_id===+studioId)||null;}
+async function upsertSubscription(studioId,patch={}){
+  const cur=await getSubscription(studioId);
+  const next={studio_id:studioId,plan:'standard',status:patch.status||cur?.status||'trial',
+    cycle:patch.cycle||cur?.cycle||'monthly',currency:patch.currency||cur?.currency||'INR',
+    amount:patch.amount??cur?.amount??499,provider:'razorpay',
+    provider_ref:patch.provider_ref||cur?.provider_ref||null,
+    current_period_end:patch.current_period_end||cur?.current_period_end||new Date(Date.now()+14*864e5).toISOString(),
+    grace_ends:patch.grace_ends===undefined?(cur?.grace_ends||null):patch.grace_ends};
+  if(pool){
+    if(cur){const r=await pool.query(`UPDATE subscriptions SET plan=$1,status=$2,cycle=$3,currency=$4,amount=$5,provider='razorpay',provider_ref=$6,current_period_end=$7,grace_ends=$8,updated_at=now() WHERE id=$9 RETURNING *`,
+      [next.plan,next.status,next.cycle,next.currency,next.amount,next.provider_ref,next.current_period_end,next.grace_ends,cur.id]);return r.rows[0]}
+    const r=await pool.query(`INSERT INTO subscriptions(studio_id,plan,status,cycle,currency,amount,provider,provider_ref,current_period_end,grace_ends) VALUES($1,$2,$3,$4,$5,$6,'razorpay',$7,$8,$9) RETURNING *`,
+      [studioId,next.plan,next.status,next.cycle,next.currency,next.amount,next.provider_ref,next.current_period_end,next.grace_ends]);return r.rows[0];}
+  if(cur){Object.assign(cur,next);return cur}
+  const row={id:mem.subscriptions.length+1,...next};mem.subscriptions.push(row);return row;}
+async function setStudioBillingStatus(studioId,status){
+  if(pool)await pool.query('UPDATE studios SET status=$1,updated_at=now() WHERE id=$2',[status,studioId]);
+  else{const st=mem.studios.find(x=>+x.id===+studioId);if(st)st.status=status}}
+// Trial/active/grace keep booking; paused/cancelled gate it. Grace auto-pauses after 5 days.
+function effectiveBillingStatus(sub,now=new Date()){
+  if(!sub)return 'trial';
+  if(sub.status==='past_due'&&sub.grace_ends&&new Date(sub.grace_ends)<=now)return 'paused';
+  return sub.status||'trial';}
+async function applyBillingEvent(studioId,eventType,providerRef=null){
+  const now=new Date();let patch=null;
+  if(['subscription.activated','subscription.charged','subscription.resumed','payment.captured'].includes(eventType))
+    patch={status:'active',provider_ref:providerRef,grace_ends:null,current_period_end:new Date(now.getTime()+30*864e5).toISOString()};
+  else if(['subscription.pending','payment.failed','subscription.halted'].includes(eventType))
+    patch={status:'past_due',provider_ref:providerRef,grace_ends:new Date(now.getTime()+GRACE_DAYS*864e5).toISOString()};
+  else if(eventType==='subscription.paused')patch={status:'paused',provider_ref:providerRef};
+  else if(['subscription.cancelled','subscription.completed'].includes(eventType))patch={status:'cancelled',provider_ref:providerRef};
+  else return null;
+  const sub=await upsertSubscription(studioId,patch);
+  await setStudioBillingStatus(studioId,effectiveBillingStatus(sub));
+  return sub;}
+async function recordBillingEvent(eventId,eventType,studioId,providerRef,payload){
+  if(pool){const r=await pool.query(`INSERT INTO billing_events(provider,event_id,event_type,studio_id,provider_ref,status,payload)
+    VALUES('razorpay',$1,$2,$3,$4,'processed',$5) ON CONFLICT(event_id) DO NOTHING RETURNING id`,
+    [eventId,eventType,studioId,providerRef,JSON.stringify(payload||{})]);return !!r.rows[0]}
+  if(mem.billingEvents.some(e=>e.event_id===eventId))return false;
+  mem.billingEvents.push({event_id:eventId,event_type:eventType,studio_id:studioId,provider_ref:providerRef});return true;}
+async function findStudioBySubscriptionRef(ref){
+  if(!ref)return null;
+  if(pool){const r=await pool.query('SELECT studio_id FROM subscriptions WHERE provider_ref=$1 ORDER BY id DESC LIMIT 1',[ref]);
+    return r.rows[0]?getStudioById(r.rows[0].studio_id):null}
+  const sub=[...mem.subscriptions].reverse().find(x=>x.provider_ref===ref);
+  return sub?mem.studios.find(x=>+x.id===+sub.studio_id)||null:null;}
+
+app.get('/api/billing/status',requireAuth,async(req,res)=>{
+  const cfg=razorpayConfig();const sub=await getSubscription(req.auth.studio.id);
+  const eff=effectiveBillingStatus(sub);
+  if(sub&&eff!==sub.status){await upsertSubscription(req.auth.studio.id,{status:eff});await setStudioBillingStatus(req.auth.studio.id,eff)}
+  res.json({ok:true,mode:cfg.mode,live_payments:cfg.live,kyc_status:cfg.kyc_status,
+    plan:{name:'Standard',max_teachers:1,max_students:50,inr:499,usd:39,eur:35,annual:'2 months free',meta_fees_included:false},
+    subscription:sub?{...sub,status:eff}:null,studio_status:eff,grace_days:GRACE_DAYS,
+    booking_enabled:!['paused','cancelled'].includes(eff),
+    note:cfg.live?'Live Razorpay billing.':'Test mode only — no real money is charged until Razorpay KYC is approved and live keys are added.'});});
+app.post('/api/billing/razorpay/subscription',requireAuth,async(req,res)=>{
+  try{const cfg=razorpayConfig();const cycle=req.body?.cycle==='annual'?'annual':'monthly';
+    const amount=cycle==='annual'?4990:499;const studio=req.auth.studio;
+    // Real Razorpay API call only when keys + plan id exist; otherwise a clearly-labelled test subscription.
+    if(cfg.key&&cfg.secret&&(cycle==='annual'?cfg.annualPlanId:cfg.planId)){
+      const r=await fetch('https://api.razorpay.com/v1/subscriptions',{method:'POST',
+        headers:{Authorization:'Basic '+Buffer.from(cfg.key+':'+cfg.secret).toString('base64'),'Content-Type':'application/json'},
+        body:JSON.stringify({plan_id:cycle==='annual'?cfg.annualPlanId:cfg.planId,total_count:cycle==='annual'?5:60,
+          customer_notify:1,notes:{studio_id:String(studio.id),setup_ref:studio.setup_ref||''}})});
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok)return res.status(502).json({ok:false,error:'Razorpay could not create the subscription',detail:data.error?.description||r.status});
+      const sub=await upsertSubscription(studio.id,{status:'created',cycle,amount,provider_ref:data.id});
+      return res.status(201).json({ok:true,mode:cfg.mode,live_payments:cfg.live,subscription:sub,checkout:{key_id:cfg.key,subscription_id:data.id}});}
+    const ref='sub_test_'+crypto.randomBytes(6).toString('hex');
+    const sub=await upsertSubscription(studio.id,{status:'trial',cycle,amount,provider_ref:ref});
+    res.status(201).json({ok:true,mode:'test_stub',live_payments:false,test_only:true,subscription:sub,
+      note:'Test subscription created. No real payment taken — Razorpay KYC/live keys pending.'});
+  }catch(e){console.error('billing subscription',e);res.status(500).json({ok:false,error:'Could not start subscription'})}});
+for(const [action,event] of [['pause','subscription.paused'],['resume','subscription.resumed'],['cancel','subscription.cancelled']])
+  app.post('/api/billing/'+action,requireAuth,async(req,res)=>{
+    const cfg=razorpayConfig();const cur=await getSubscription(req.auth.studio.id);
+    // Live pause/resume/cancel go through Razorpay; test mode applies the same state logic locally.
+    if(cfg.live&&cur?.provider_ref&&!String(cur.provider_ref).startsWith('sub_test_')){
+      const path=action==='cancel'?`/v1/subscriptions/${cur.provider_ref}/cancel`:`/v1/subscriptions/${cur.provider_ref}/${action}`;
+      const r=await fetch('https://api.razorpay.com'+path,{method:'POST',
+        headers:{Authorization:'Basic '+Buffer.from(cfg.key+':'+cfg.secret).toString('base64'),'Content-Type':'application/json'},
+        body:JSON.stringify(action==='pause'?{pause_at:'now'}:action==='resume'?{resume_at:'now'}:{cancel_at_cycle_end:0})});
+      if(!r.ok)return res.status(502).json({ok:false,error:'Razorpay could not '+action+' the subscription'});}
+    const sub=await applyBillingEvent(req.auth.studio.id,event,cur?.provider_ref||null);
+    res.json({ok:true,mode:cfg.mode,test_only:!cfg.live,subscription:sub,booking_enabled:action==='resume'});});
+// Test-only simulator so trial→past_due→grace→pause→resume can be proven before KYC.
+app.post('/api/billing/simulate',requireAuth,async(req,res)=>{
+  const cfg=razorpayConfig();
+  if(cfg.live)return res.status(403).json({ok:false,error:'Simulator disabled in live mode'});
+  const map={payment_failed:'payment.failed',payment_success:'payment.captured',pause:'subscription.paused',resume:'subscription.resumed',cancel:'subscription.cancelled'};
+  const event=map[req.body?.event];if(!event)return res.status(400).json({ok:false,error:'Use payment_failed, payment_success, pause, resume or cancel'});
+  const cur=await getSubscription(req.auth.studio.id);
+  const sub=await applyBillingEvent(req.auth.studio.id,event,cur?.provider_ref||'sub_test_simulated');
+  // Optional test clock: expire grace immediately to prove auto-pause.
+  let eff=effectiveBillingStatus(sub);
+  if(req.body?.expire_grace&&sub.status==='past_due'){
+    const expired=await upsertSubscription(req.auth.studio.id,{status:'past_due',grace_ends:new Date(Date.now()-1000).toISOString()});
+    eff=effectiveBillingStatus(expired);
+    await upsertSubscription(req.auth.studio.id,{status:eff});await setStudioBillingStatus(req.auth.studio.id,eff);}
+  res.json({ok:true,test_only:true,event,subscription:{...sub,status:eff},booking_enabled:!['paused','cancelled'].includes(eff)});});
+app.post('/api/billing/razorpay/order',requireAuth,(req,res)=>{
+  const cfg=razorpayConfig();
+  res.json({ok:true,mode:cfg.mode,live_payments:cfg.live,test_only:!cfg.live,amount:49900,currency:'INR',
+    note:cfg.live?'Create orders via subscription checkout.':'Test mode — no real payment. Standard package ₹499/month.'})});
+app.post('/webhook/razorpay',async(req,res)=>{
+  try{const cfg=razorpayConfig();const sig=req.headers['x-razorpay-signature'];
+    let verified=false;
+    if(cfg.webhookSecret){
+      const expected=crypto.createHmac('sha256',cfg.webhookSecret).update(req.rawBody||Buffer.from(JSON.stringify(req.body||{}))).digest('hex');
+      verified=!!sig&&sig.length===expected.length&&crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(expected));
+      if(!verified)return res.status(400).json({ok:false,error:'Invalid webhook signature'});}
+    const event=req.body?.event||'';const entity=req.body?.payload?.subscription?.entity||req.body?.payload?.payment?.entity||{};
+    const providerRef=entity.id||entity.subscription_id||null;
+    const studioId=Number(entity.notes?.studio_id)||(await findStudioBySubscriptionRef(providerRef))?.id||null;
+    const eventId=req.headers['x-razorpay-event-id']||crypto.createHash('sha256').update(req.rawBody||JSON.stringify(req.body||{})).digest('hex');
+    const fresh=await recordBillingEvent(eventId,event,studioId,providerRef,{event,provider_ref:providerRef});
+    if(!fresh)return res.json({ok:true,duplicate:true,verified});
+    const sub=studioId?await applyBillingEvent(studioId,event,providerRef):null;
+    res.json({ok:true,verified,mode:cfg.mode,event,studio_id:studioId,subscription_status:sub?.status||null,
+      note:cfg.webhookSecret?undefined:'Unsigned test webhook accepted; set RAZORPAY_WEBHOOK_SECRET before live.'});
+  }catch(e){console.error('razorpay webhook',e);res.status(500).json({ok:false,error:'Webhook failed'})}});
+
+// Meta Embedded Signup prep: client only ever does Facebook login + OTP + payment method.
+const META_CHECKLIST=[
+ {id:'tech_provider',label:'Meta Tech Provider approval for ClassBookingOnChat',owner:'us',status:'pending_approval'},
+ {id:'app_review',label:'Meta app review: whatsapp_business_management + whatsapp_business_messaging',owner:'us',status:'pending'},
+ {id:'embedded_config',label:'Embedded Signup configuration ID created in Meta app',owner:'us',status:'pending'},
+ {id:'business_verification',label:'Business verification (documents if Meta asks)',owner:'studio',status:'when_asked'},
+ {id:'display_name',label:'Studio display-name approval',owner:'meta',status:'after_signup'},
+ {id:'templates',label:'Reminder / booking / teacher-alert templates approved',owner:'us',status:'after_signup'},
+ {id:'payment_method',label:'Studio adds payment method for Meta message fees',owner:'studio',status:'during_signup'},
+ {id:'otp',label:'Studio enters OTP sent to the studio number',owner:'studio',status:'during_signup'}];
+app.get('/api/meta/status',(req,res)=>{const m=metaConfig();
+  res.json({ok:true,embedded_signup_ready:m.ready,tech_provider_status:m.techProviderStatus,
+    app_id_configured:!!m.appId,config_id_configured:!!m.configId,app_secret_configured:m.hasSecret,
+    client_steps:['Enter studio WhatsApp number','Log in to Facebook and approve','Enter the OTP','Add a payment method for Meta fees'],
+    we_automate:['Create the WhatsApp Business account','Connect the number to booking','Submit message templates','Send a test booking'],
+    checklist:META_CHECKLIST,
+    note:m.ready?'Embedded Signup can launch from setup.':'Prep complete; launch waits for Meta Tech Provider approval + app/config IDs. Guided checklist is available meanwhile.'})});
+app.post('/api/meta/embedded-signup/session',requireAuth,(req,res)=>{const m=metaConfig();
+  if(!m.ready)return res.status(503).json({ok:false,ready:false,tech_provider_status:m.techProviderStatus,
+    error:'Meta Embedded Signup is awaiting Tech Provider approval — use the guided checklist for now',checklist:META_CHECKLIST});
+  res.json({ok:true,ready:true,app_id:m.appId,config_id:m.configId,studio_id:req.auth.studio.id,
+    extras:{sessionInfoVersion:3},note:'Launch FB.login with this config_id; return code + waba_id + phone_number_id to /complete.'})});
+app.post('/api/meta/embedded-signup/complete',requireAuth,async(req,res)=>{
+  const m=metaConfig();const {code,waba_id,phone_number_id,display_name}=req.body||{};
+  if(!code||!/^\d+$/.test(String(waba_id||''))||!/^\d+$/.test(String(phone_number_id||'')))
+    return res.status(400).json({ok:false,error:'code, waba_id and phone_number_id are required'});
+  // Token exchange + webhook subscription happen server-side once Meta approves us.
+  // Until then record as pending — never claim the number is connected.
+  const status=m.ready?'token_exchange_pending':'pending_tech_provider_approval';
+  if(pool)await pool.query(`INSERT INTO meta_connections(studio_id,waba_id,phone_number_id,display_name,status,updated_at)
+    VALUES($1,$2,$3,$4,$5,now()) ON CONFLICT(studio_id) DO UPDATE SET waba_id=EXCLUDED.waba_id,phone_number_id=EXCLUDED.phone_number_id,display_name=EXCLUDED.display_name,status=EXCLUDED.status,updated_at=now()`,
+    [req.auth.studio.id,String(waba_id),String(phone_number_id),String(display_name||'').slice(0,120),status]);
+  else mem.metaConnections.push({studio_id:req.auth.studio.id,waba_id:String(waba_id),phone_number_id:String(phone_number_id),status});
+  res.status(202).json({ok:true,connected:false,status,
+    next_steps:['Exchange code for a system-user token (server-side)','Subscribe our webhook to the WABA','Register the phone number','Submit templates','Send a test hi + booking']})});
+
+// AI support assistant: instant FAQ answers, honest handoff to email. No invented claims.
+const SUPPORT_FAQS=[
+ {id:'personal_number',q:'Can I use my personal WhatsApp number?',keys:['personal','my number','same number','existing whatsapp'],
+  a:'Please keep your personal number for yourself and use a separate studio SIM/eSIM for bookings. The studio number connects to the booking system and cannot also stay open in the WhatsApp phone app. Your personal number receives teacher alerts.'},
+ {id:'new_number',q:'I just got a new mobile number. What do I do first?',keys:['new number','new sim','just got','first step','start'],
+  a:'1) Make sure the SIM can receive an OTP. 2) Do not open it in the WhatsApp phone app. 3) Use “Am I ready?” on this page for your personal checklist. 4) Start the free trial with the studio number + your teacher number. Meta approval of the display name/templates can take 1–2 days.'},
+ {id:'price',q:'What does it cost?',keys:['price','cost','499','charge','pay','meta fee','fees'],
+  a:'One Standard package: 1 teacher, up to 50 students — ₹499/month in India, €35/month in Europe, $39/month elsewhere. Annual billing gives 2 months free. It is not per student. Meta (WhatsApp) message fees are separate and paid to Meta; use the fee estimator in Pricing. No card is taken for the 14-day trial.'},
+ {id:'payment_missed',q:'What if I miss a payment?',keys:['miss','late payment','pause','unpaid','grace'],
+  a:'We remind you before and after the due date and give 5 extra days (grace). Bookings keep working during grace. If payment is still not received, new bookings pause politely and resume as soon as payment succeeds. Your data is kept.'},
+ {id:'students',q:'How do students book?',keys:['student','book','app','download','command'],
+  a:'Students need no app, password or commands. They scan your QR poster or tap your WhatsApp link, send “Hi”, and choose a class with buttons. They can see credits, cancel within your cutoff, and get reminders.'},
+ {id:'setup_time',q:'How long does setup take?',keys:['setup','how long','difficult','technical','help me'],
+  a:'Your part is about 5 minutes: studio name, email/password, studio WhatsApp number and teacher number. Defaults cover timetable, plans and reminders — edit later in ⚙ Settings. Meta display-name/template approval may add 1–2 days of waiting.'},
+ {id:'language',q:'Which languages are supported?',keys:['language','hindi','french','spanish','arabic','portuguese'],
+  a:'We cover the major languages WhatsApp supports, including English, Hindi, Spanish, Portuguese, French, German, Italian, Arabic and Indonesian. Pick the student-message language in setup; timezone is detected automatically.'},
+ {id:'privacy',q:'Is my student data private?',keys:['privacy','data','delete','export','safe','secure'],
+  a:'Studios cannot see each other’s students. Students see only their own bookings/credits, demo numbers are masked, and health notes are never sent on WhatsApp. You can export your data anytime and request deletion after identity verification. Never share passwords or OTPs with anyone, including us.'},
+ {id:'cancel',q:'Can I cancel and leave?',keys:['cancel','leave','refund','stop'],
+  a:'Yes — cancel anytime, export students/bookings/payments, and keep your WhatsApp number. There is no lock-in on the monthly package.'},
+ {id:'teacher',q:'I am one teacher. Is this for me?',keys:['one teacher','single','solo','50 students','limit'],
+  a:'Yes. The launch Standard package is made for a single teacher with up to 50 students — Pilates, yoga, dance or fitness. If you grow beyond that, email support@classbookingonchat.com before adding more students.'}];
+function answerSupport(question){
+  const q=String(question||'').toLowerCase().trim();
+  if(!q)return null;
+  let best=null,bestScore=0;
+  for(const f of SUPPORT_FAQS){let score=0;
+    for(const k of f.keys)if(q.includes(k))score+=k.length;
+    if(score>bestScore){bestScore=score;best=f}}
+  return bestScore?best:null;}
+app.get('/api/support/faqs',(req,res)=>res.json({ok:true,faqs:SUPPORT_FAQS.map(({id,q,a})=>({id,q,a})),
+  support_email:'support@classbookingonchat.com'}));
+app.post('/api/support/ask',(req,res)=>{
+  const question=String(req.body?.question||'').slice(0,500);
+  if(question.trim().length<2)return res.status(400).json({ok:false,error:'Ask a question, e.g. “Can I use my personal number?”'});
+  const hit=answerSupport(question);
+  if(hit)return res.json({ok:true,matched:true,topic:hit.id,answer:hit.a,
+    suggestions:SUPPORT_FAQS.filter(f=>f.id!==hit.id).slice(0,3).map(f=>f.q)});
+  res.json({ok:true,matched:false,
+    answer:'I do not want to guess on that. Email support@classbookingonchat.com with your studio name and setup reference (if you have one), and we will help. Never send passwords or OTPs.',
+    support_email:'support@classbookingonchat.com',suggestions:SUPPORT_FAQS.slice(0,3).map(f=>f.q)});});
+
+// Trust / status: live facts only, external gates labelled as pending.
+app.get('/api/status',async(req,res)=>{
+  const cfg=razorpayConfig(),m=metaConfig();let dbOk=true;
+  if(pool){try{await pool.query('SELECT 1')}catch{dbOk=false}}
+  res.json({ok:true,checked_at:new Date().toISOString(),components:[
+    {id:'website',label:'Website & studio console',status:'live',detail:'Signup, login, private console, setup and demo are running.'},
+    {id:'database',label:'Studio data',status:dbOk?'live':'degraded',detail:pool?'Postgres, one private studio per login.':'In-memory demo mode.'},
+    {id:'pilot',label:'Pilates With Neelam pilot',status:'live_tested',detail:'Real WhatsApp booking, student reminder and teacher alert confirmed live; demo/register and teacher menu regression-tested.'},
+    {id:'payments',label:'Subscription payments (Razorpay)',status:cfg.live?'live':'test_mode',detail:cfg.live?'Live billing enabled.':'Test subscriptions, webhook, grace, pause/resume built. Live charging waits for Razorpay KYC approval (in progress).'},
+    {id:'whatsapp_connect',label:'One-tap WhatsApp connect (Meta)',status:m.ready?'live':'pending_approval',detail:m.ready?'Embedded Signup ready.':'Guided checklist available now; one-tap connect waits for Meta Tech Provider approval.'},
+    {id:'support',label:'Support',status:'live',detail:'AI FAQ assistant on this page + support@classbookingonchat.com.'}],
+    security:['Passwords hashed (scrypt), never stored in plain text','Login sessions are httpOnly cookies; studios are isolated per account',
+      'Webhook signatures verified when secrets are configured','Demo numbers masked; export anytime; deletion after identity verification',
+      'Never share OTPs or passwords — we will never ask for them']});});
+
+// WhatsApp webhook: verify + subscription gate (paused studios cannot take bookings)
 app.get('/webhook/whatsapp',(req,res)=>{if(req.query['hub.verify_token']===(process.env.WA_VERIFY_TOKEN||'classbooking-verify'))return res.send(req.query['hub.challenge']);res.sendStatus(403)});
-app.post('/webhook/whatsapp',(req,res)=>{const studio=mem.studios[0];if(['paused','cancelled'].includes(studio.status))return res.json({ok:true,gated:true,reply:'Studio booking is temporarily unavailable. Please contact the studio.'});mem.messages.push({id:Date.now(),direction:'in',body:JSON.stringify(req.body).slice(0,500),created_at:new Date().toISOString()});res.json({ok:true,reply:'Hi! Reply BOOK to see classes, CREDITS for balance.'})});
-// Razorpay stub (replace with SDK + signature verify when keys added)
-app.post('/api/billing/razorpay/order',(req,res)=>res.json({stub:true,amount:(req.body.amount||499)*100,currency:'INR',note:'Add RAZORPAY_KEY_ID/SECRET to go live'}));
-app.post('/webhook/razorpay',(req,res)=>res.json({ok:true,stub:true,event:req.body.event||null}));
+app.post('/webhook/whatsapp',async(req,res)=>{
+  const phoneId=req.body?.entry?.[0]?.changes?.[0]?.value?.metadata?.phone_number_id;
+  let studio=null;
+  if(pool&&phoneId){const r=await pool.query('SELECT * FROM studios WHERE wa_phone_id=$1 LIMIT 1',[String(phoneId)]);studio=r.rows[0]||null}
+  studio=studio||mem.studios[0];
+  if(studio&&['paused','cancelled'].includes(studio.status))
+    return res.json({ok:true,gated:true,reply:'Studio booking is temporarily unavailable. Please contact the studio directly.'});
+  mem.messages.push({id:Date.now(),studio_id:studio?.id,direction:'in',body:JSON.stringify(req.body).slice(0,500),created_at:new Date().toISOString()});
+  res.json({ok:true,reply:'Hi! Tap Book a class to see classes, or Classes left for your balance.'})});
 app.use('/api',(req,res)=>res.status(404).json({ok:false,error:'Not found'}));
 app.use(express.static(path.join(__dirname,'public')));
 app.get(['/login','/signup','/app','/app/*'],(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 const port=process.env.PORT||3000;
 if(require.main===module)migrate().then(()=>app.listen(port,()=>console.log('ClassBookingOnChat on '+port)));
-module.exports={app,migrate,mem,hashPassword,verifyPassword};
+module.exports={app,migrate,mem,hashPassword,verifyPassword,answerSupport,effectiveBillingStatus,razorpayConfig,metaConfig};
