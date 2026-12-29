@@ -980,7 +980,6 @@ async function boot(){
   const canAutoplay=!reduced&&!saveData&&!APP_MODE&&!AUTH_MODE;
   let userPaused=false,autoPaused=false;
   function label(){btn.textContent=v.muted?'🔇 Tap for sound':'🔊 Sound on';btn.setAttribute('aria-pressed',String(!v.muted))}
-  if(v.textTracks&&v.textTracks[0])v.;
   if(!canAutoplay){v.removeAttribute('autoplay');v.preload='none';v.pause();btn.textContent='▶ Play with sound'}
   else{v.muted=true;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}
   btn.addEventListener('click',()=>{
