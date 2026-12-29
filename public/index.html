@@ -186,6 +186,7 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 .summary-box div{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px dashed #e2e8f0}
 .summary-box div:last-child{border:0}
 @media(max-width:700px){.wiz-grid,.plan-pick{grid-template-columns:1fr}.wizard{padding:22px}}
+.blur-num{filter:blur(4px);user-select:none}
 </style></head><body>
 <header><div class="wrap nav">
 <a class="logo" href="#top"><span class="logo-mark">💬</span>ClassBookingOnChat</a>
@@ -298,7 +299,7 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 <!-- Step 2: WhatsApp -->
 <div class="wiz-pane" data-pane="2">
 <div class="wiz-grid">
-<div class="field"><label>Studio WhatsApp Business number *</label><input name="whatsapp_number" placeholder="+91 98765 43210" required>
+<div class="field"><label>Studio WhatsApp Business number *</label><input name="whatsapp_number" placeholder="+91 ••••• •••••" required>
 <div class="hint">Students message this number to book. It must not be active in the WhatsApp app.</div></div>
 <div class="field"><label>Teacher alert number</label><input name="teacher_phone" placeholder="+91 … (defaults to studio number)">
 <div class="hint">Gets the 1-hour-before class summary with attending names.</div></div>
@@ -497,33 +498,33 @@ function table(cols,rows){if(!rows.length)return'<div class="empty">Nothing here
 
 /* Rich Demo fallback — shown only when live API data is sparse, always labelled Demo */
 const DEMO_STUDENTS=[
-{name:'Priya Sharma',phone:'+91 98765 43210',plan:'Plan A · 8/mo',credits:7,status:'active',note:'Booked tomorrow 5 PM'},
-{name:'Aisha Khan',phone:'+91 98220 11445',plan:'Plan B · 12/mo',credits:9,status:'active',note:'Reformer regular'},
-{name:'Rohan Mehta',phone:'+91 97690 22118',plan:'Plan A · 8/mo',credits:2,status:'low credits',note:'Renewal reminder sent'},
-{name:'Sneha Patil',phone:'+91 98901 77342',plan:'Plan C · 20/mo',credits:14,status:'active',note:'Mon–Fri mornings'},
-{name:'Kavita Rao',phone:'+91 90040 55671',plan:'Plan B · 12/mo',credits:5,status:'active',note:'Waitlisted once, promoted'},
-{name:'Arjun Nair',phone:'+91 98470 30982',plan:'Demo class',credits:1,status:'demo booked',note:'First class tomorrow'},
-{name:'Meera Joshi',phone:'+91 94220 61854',plan:'Plan A · 8/mo',credits:3,status:'active',note:'2 credits carry forward'},
-{name:'Vikram Singh',phone:'+91 98110 44729',plan:'Plan B · 12/mo',credits:11,status:'active',note:'Evening batch'}];
+{name:'Priya Sharma',phone:'+91 ••••• •••••',plan:'Plan A · 8/mo',credits:7,status:'active',note:'Booked tomorrow 5 PM'},
+{name:'Emma Wilson',phone:'+91 ••••• •••••',plan:'Plan B · 12/mo',credits:9,status:'active',note:'Reformer regular'},
+{name:'Liam Carter',phone:'+91 ••••• •••••',plan:'Plan A · 8/mo',credits:2,status:'low credits',note:'Renewal reminder sent'},
+{name:'Sofia Rossi',phone:'+91 ••••• •••••',plan:'Plan C · 20/mo',credits:14,status:'active',note:'Mon–Fri mornings'},
+{name:'Charlotte Dubois',phone:'+91 ••••• •••••',plan:'Plan B · 12/mo',credits:5,status:'active',note:'Waitlisted once, promoted'},
+{name:'James Smith',phone:'+91 ••••• •••••',plan:'Demo class',credits:1,status:'demo booked',note:'First class tomorrow'},
+{name:'Ava Brown',phone:'+91 ••••• •••••',plan:'Plan A · 8/mo',credits:3,status:'active',note:'2 credits carry forward'},
+{name:'Lucas Meyer',phone:'+91 ••••• •••••',plan:'Plan B · 12/mo',credits:11,status:'active',note:'Evening batch'}];
 const DEMO_BOOKINGS=[
 {student:'Priya Sharma',class_title:'Mat Pilates · Tomorrow 5:00 PM',status:'booked',created_at:Date.now()-36e5,source:'WhatsApp'},
-{student:'Aisha Khan',class_title:'Reformer · Tomorrow 7:00 PM',status:'booked',created_at:Date.now()-72e5,source:'WhatsApp'},
-{student:'Arjun Nair',class_title:'Mat Pilates · Tomorrow 5:00 PM (Free demo)',status:'demo booked',created_at:Date.now()-18e5,source:'WhatsApp'},
-{student:'Sneha Patil',class_title:'Reformer · Day after 8:00 AM',status:'booked',created_at:Date.now()-864e5,source:'WhatsApp'},
-{student:'Rohan Mehta',class_title:'Mat Pilates · Today 7:00 PM',status:'waitlisted',created_at:Date.now()-54e5,source:'WhatsApp'},
-{student:'Kavita Rao',class_title:'Mat Pilates · Today 5:00 PM',status:'attended',created_at:Date.now()-1728e5,source:'Walk-in'}];
+{student:'Emma Wilson',class_title:'Reformer · Tomorrow 7:00 PM',status:'booked',created_at:Date.now()-72e5,source:'WhatsApp'},
+{student:'James Smith',class_title:'Mat Pilates · Tomorrow 5:00 PM (Free demo)',status:'demo booked',created_at:Date.now()-18e5,source:'WhatsApp'},
+{student:'Sofia Rossi',class_title:'Reformer · Day after 8:00 AM',status:'booked',created_at:Date.now()-864e5,source:'WhatsApp'},
+{student:'Liam Carter',class_title:'Mat Pilates · Today 7:00 PM',status:'waitlisted',created_at:Date.now()-54e5,source:'WhatsApp'},
+{student:'Charlotte Dubois',class_title:'Mat Pilates · Today 5:00 PM',status:'attended',created_at:Date.now()-1728e5,source:'Walk-in'}];
 const DEMO_PAYMENTS=[
 {student:'Priya Sharma',amount:3000,method:'UPI',status:'paid',created_at:Date.now()-864e5*2,note:'Plan A renewal'},
-{student:'Aisha Khan',amount:5000,method:'Card',status:'paid',created_at:Date.now()-864e5*3,note:'Plan B renewal'},
-{student:'Sneha Patil',amount:8000,method:'UPI autopay',status:'paid',created_at:Date.now()-864e5*5,note:'Plan C'},
-{student:'Rohan Mehta',amount:3000,method:'Payment link',status:'pending',created_at:Date.now()-36e5,note:'Renewal reminder sent'},
-{student:'Meera Joshi',amount:3000,method:'Cash',status:'paid',created_at:Date.now()-864e5*7,note:'Recorded by teacher'}];
+{student:'Emma Wilson',amount:5000,method:'Card',status:'paid',created_at:Date.now()-864e5*3,note:'Plan B renewal'},
+{student:'Sofia Rossi',amount:8000,method:'UPI autopay',status:'paid',created_at:Date.now()-864e5*5,note:'Plan C'},
+{student:'Liam Carter',amount:3000,method:'Payment link',status:'pending',created_at:Date.now()-36e5,note:'Renewal reminder sent'},
+{student:'Ava Brown',amount:3000,method:'Cash',status:'paid',created_at:Date.now()-864e5*7,note:'Recorded by teacher'}];
 const DEMO_MESSAGES=[
 {name:'Priya Sharma',items:[['in','Hi! Book tomorrow 5pm please',-62],['out','✅ Booked! Mat Pilates tomorrow 5:00–6:00 PM. Credits left: 7. Reminder tomorrow 3 PM.',-61]]},
-{name:'Arjun Nair · New student',items:[['in','Hi, I want to try a demo class',-34],['out','Welcome Arjun! 🎉 Your demo is free. Tomorrow: 8 AM Mat · 5 PM Mat · 7 PM Reformer. Reply with a time.',-33],['in','5pm',-31],['out','✅ Demo booked for tomorrow 5 PM. Please reach 10 minutes early.',-30]]},
-{name:'Rohan Mehta',items:[['in','How many classes left?',-125],['out','You have 2 credits left on Plan A. Renew ₹3,000 to keep booking without a break.',-124]]},
-{name:'Neelam · Teacher alert',items:[['out','🔔 Today 5 PM Mat Pilates: 4 attending — Priya, Kavita, Meera, Arjun (demo). 2 seats left.',-55]]}];
-const ATTENDEES=['Priya Sharma','Aisha Khan','Sneha Patil','Kavita Rao','Meera Joshi','Vikram Singh'];
+{name:'James Smith · New student',items:[['in','Hi, I want to try a demo class',-34],['out','Welcome James! 🎉 Your demo is free. Tomorrow: 8 AM Mat · 5 PM Mat · 7 PM Reformer. Reply with a time.',-33],['in','5pm',-31],['out','✅ Demo booked for tomorrow 5 PM. Please reach 10 minutes early.',-30]]},
+{name:'Liam Carter',items:[['in','How many classes left?',-125],['out','You have 2 credits left on Plan A. Renew ₹3,000 to keep booking without a break.',-124]]},
+{name:'Neelam · Teacher alert',items:[['out','🔔 Today 5 PM Mat Pilates: 4 attending — Priya, Kavita, Meera, James (demo). 2 seats left.',-55]]}];
+const ATTENDEES=['Priya Sharma','Emma Wilson','Sofia Rossi','Charlotte Dubois','Ava Brown','Lucas Meyer'];
 function demoClasses(){const out=[],slots=[['Mat Pilates','08:00'],['Reformer','09:30'],['Mat Pilates','17:00'],['Reformer','19:00']];
 for(let d=0;d<21;d++){const day=new Date();day.setDate(day.getDate()+d);if([0,6].includes(day.getDay()))continue;
 slots.forEach(([title,t],i)=>{const dt=new Date(day);const[h,m]=t.split(':');dt.setHours(+h,+m,0,0);if(dt<Date.now())return;
@@ -626,7 +627,7 @@ function validateStep(step){
     ok=markInvalid('whatsapp_number',!/^\+?\d{8,15}$/.test(p))&&ok;
     const t=fieldVal('teacher_phone').replace(/[\s()-]/g,'');
     ok=markInvalid('teacher_phone',t&&!/^\+?\d{8,15}$/.test(t))&&ok;
-    if(!ok)msg='Enter the studio WhatsApp number with country code, e.g. +91 98765 43210.'}
+    if(!ok)msg='Enter the studio WhatsApp number with country code, e.g. +91 ••••• •••••.'}
   if(step===3){const days=wizForm().querySelectorAll('input[name=day]:checked').length;
     const slots=wizForm().querySelectorAll('input[name=slot]:checked').length;
     if(!days||!slots){ok=false;msg='Pick at least one class day and one daily slot.'}}
