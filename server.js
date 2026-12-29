@@ -1,14 +1,19 @@
 
 const express=require('express');const path=require('path');const crypto=require('crypto');
 let Pool; try{Pool=require('pg').Pool}catch{}
-const app=express();app.use(express.json({limit:'1mb'}));app.use(express.static(path.join(__dirname,'public')));
+const app=express();app.set('trust proxy',1);app.disable('x-powered-by');
+app.use(express.json({limit:'1mb'}));
+// Same-origin guard for cookie-authenticated mutations (defence in depth with SameSite=Lax).
+app.use((req,res,next)=>{if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin){
+  try{if(new URL(req.headers.origin).host!==req.headers.host)return res.status(403).json({error:'Cross-origin request blocked'})}catch{return res.status(403).json({error:'Bad origin'})}}
+  next()});
 const mem={studios:[{id:1,name:'Pilates With Neelam (Demo)',slug:'demo',timezone:'Asia/Kolkata',plan:'growth',status:'trial',trial_ends:'2027-01-12'}],
 students:[{id:1,studio_id:1,name:'Priya Sharma',phone:'+919876543210',plan:'Plan A',credits:7,status:'active'},{id:2,studio_id:1,name:'Nakul Raut',phone:'+917702199979',plan:'Plan A',credits:7,status:'active'}],
 classes:[{id:1,studio_id:1,title:'Mat Pilates',starts_at:new Date(Date.now()+864e5).toISOString(),capacity:6,booked:2},{id:2,studio_id:1,title:'Reformer',starts_at:new Date(Date.now()+900e5).toISOString(),capacity:6,booked:1}],
 bookings:[{id:1,studio_id:1,student:'Priya Sharma',class_title:'Mat Pilates',status:'booked'}],
 payments:[{id:1,studio_id:1,student:'Priya Sharma',amount:3000,status:'paid',method:'UPI'}],
 messages:[{id:1,studio_id:1,direction:'in',body:'book tomorrow 5pm',created_at:new Date().toISOString()}],
-settings:{demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true},setupSettings:{},leads:[]};
+users:[],sessions:new Map(),settingsByStudio:{},settings:{demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true},setupSettings:{},leads:[]};
 let pool=null;
 if(process.env.DATABASE_URL&&Pool) pool=new Pool({connectionString:process.env.DATABASE_URL});
 async function migrate(){if(!pool)return console.log('In-memory fallback (no DATABASE_URL)');
@@ -19,7 +24,12 @@ CREATE TABLE IF NOT EXISTS bookings(id SERIAL PRIMARY KEY,studio_id INT,student_
 CREATE TABLE IF NOT EXISTS payments(id SERIAL PRIMARY KEY,studio_id INT,student_id INT,amount NUMERIC,status TEXT,method TEXT,provider_ref TEXT,created_at TIMESTAMPTZ DEFAULT now());
 CREATE TABLE IF NOT EXISTS messages(id SERIAL PRIMARY KEY,studio_id INT,direction TEXT,phone TEXT,body TEXT,wa_message_id TEXT UNIQUE,created_at TIMESTAMPTZ DEFAULT now());
 CREATE TABLE IF NOT EXISTS subscriptions(id SERIAL PRIMARY KEY,studio_id INT,plan TEXT,status TEXT,current_period_end TIMESTAMPTZ,provider TEXT,provider_ref TEXT);
-CREATE TABLE IF NOT EXISTS settings(studio_id INT PRIMARY KEY,data JSONB DEFAULT '{}');`);
+CREATE TABLE IF NOT EXISTS settings(studio_id INT PRIMARY KEY,data JSONB DEFAULT '{}');
+CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY,studio_id INT REFERENCES studios(id) ON DELETE CASCADE,name TEXT NOT NULL,email TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL,role TEXT DEFAULT 'owner',created_at TIMESTAMPTZ DEFAULT now(),last_login_at TIMESTAMPTZ);
+CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id INT REFERENCES users(id) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ DEFAULT now(),last_seen_at TIMESTAMPTZ DEFAULT now());
+CREATE INDEX IF NOT EXISTS idx_users_studio ON users(studio_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);`);
 await pool.query(`INSERT INTO studios(name,slug,timezone,plan,status,trial_ends) VALUES('Pilates With Neelam (Demo)','demo','Asia/Kolkata','growth','trial',CURRENT_DATE+14) ON CONFLICT(slug) DO NOTHING`);
 await pool.query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS setup_ref TEXT UNIQUE;
 ALTER TABLE studios ADD COLUMN IF NOT EXISTS owner_name TEXT;
@@ -37,17 +47,161 @@ ALTER TABLE studios ADD COLUMN IF NOT EXISTS checklist JSONB DEFAULT '{}';
 ALTER TABLE studios ADD COLUMN IF NOT EXISTS setup_data JSONB DEFAULT '{}';
 ALTER TABLE studios ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
 ALTER TABLE classes ADD COLUMN IF NOT EXISTS source TEXT;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS student TEXT;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS class_title TEXT;
+ALTER TABLE bookings ADD COLUMN IF NOT EXISTS source TEXT DEFAULT 'WhatsApp';
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS student TEXT;
+ALTER TABLE payments ADD COLUMN IF NOT EXISTS note TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users(lower(email));
 CREATE INDEX IF NOT EXISTS idx_studios_setup_ref ON studios(setup_ref);`);
 console.log('Postgres migrated + demo seeded');}
-const api=(name)=>async(req,res)=>{if(pool){try{const r=await pool.query(`SELECT * FROM ${name} ORDER BY id DESC LIMIT 100`);return res.json(r.rows)}catch(e){}}res.json(mem[name]||[])};
+
+// ---------- Auth: email + scrypt password, httpOnly session cookie ----------
+const util=require('util');const scryptAsync=util.promisify(crypto.scrypt);
+const SESSION_COOKIE='cb_session';const SESSION_DAYS=30;
+const DEFAULT_SETTINGS={demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true};
+const cleanEmail=v=>String(v??'').trim().toLowerCase().slice(0,160);
+const validEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v||'');
+async function hashPassword(password){
+  const salt=crypto.randomBytes(16);const N=16384,r=8,p=1;
+  const key=await scryptAsync(String(password),salt,64,{N,r,p});
+  return ['scrypt',N,r,p,salt.toString('base64'),key.toString('base64')].join('$');}
+async function verifyPassword(password,stored){
+  try{const[tag,N,r,p,saltB64,keyB64]=String(stored||'').split('$');if(tag!=='scrypt')return false;
+    const expected=Buffer.from(keyB64,'base64');
+    const key=await scryptAsync(String(password),Buffer.from(saltB64,'base64'),expected.length,{N:+N,r:+r,p:+p});
+    return key.length===expected.length&&crypto.timingSafeEqual(key,expected);}catch{return false}}
+const DUMMY_HASH_PROMISE=hashPassword(crypto.randomBytes(18).toString('hex'));
+function parseCookies(req){const out={};for(const part of String(req.headers.cookie||'').split(';')){
+  const i=part.indexOf('=');if(i>0)out[part.slice(0,i).trim()]=decodeURIComponent(part.slice(i+1).trim())}return out}
+const cookieSecure=req=>req.secure||req.headers['x-forwarded-proto']==='https'||
+  !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host||'');
+function setSessionCookie(req,res,token){
+  const secure=cookieSecure(req);
+  res.setHeader('Set-Cookie',`${SESSION_COOKIE}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_DAYS*86400}${secure?'; Secure':''}`);}
+function clearSessionCookie(req,res){
+  const secure=cookieSecure(req);
+  res.setHeader('Set-Cookie',`${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure?'; Secure':''}`);}
+const tokenHash=t=>crypto.createHash('sha256').update(String(t)).digest('hex');
+async function createSession(req,res,userId){
+  const token=crypto.randomBytes(32).toString('base64url');const h=tokenHash(token);
+  const expires=new Date(Date.now()+SESSION_DAYS*864e5);
+  if(pool)await pool.query('INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,$3)',[h,userId,expires]);
+  else mem.sessions.set(h,{user_id:userId,expires_at:expires.toISOString()});
+  setSessionCookie(req,res,token);return token;}
+async function destroySession(req,res){
+  const token=parseCookies(req)[SESSION_COOKIE];
+  if(token){const h=tokenHash(token);
+    if(pool){try{await pool.query('DELETE FROM sessions WHERE token_hash=$1',[h])}catch{}}
+    else mem.sessions.delete(h);}
+  clearSessionCookie(req,res);}
+function publicUser(u){return u?{id:u.id,name:u.name,email:u.email,role:u.role||'owner',studio_id:u.studio_id}:null}
+async function findUserByEmail(email){
+  email=cleanEmail(email);
+  if(pool){const r=await pool.query('SELECT * FROM users WHERE lower(email)=$1 LIMIT 1',[email]);return r.rows[0]||null}
+  return mem.users.find(u=>u.email===email)||null;}
+async function findUserById(id){
+  if(pool){const r=await pool.query('SELECT * FROM users WHERE id=$1',[id]);return r.rows[0]||null}
+  return mem.users.find(u=>+u.id===+id)||null;}
+async function getStudioById(id){
+  if(pool){const r=await pool.query('SELECT * FROM studios WHERE id=$1',[id]);return r.rows[0]||null}
+  return mem.studios.find(x=>+x.id===+id)||null;}
+async function demoStudio(){
+  if(pool){const r=await pool.query("SELECT * FROM studios WHERE slug='demo' ORDER BY id LIMIT 1");if(r.rows[0])return r.rows[0]}
+  return mem.studios.find(x=>x.slug==='demo')||mem.studios[0];}
+async function loadAuth(req){
+  const token=parseCookies(req)[SESSION_COOKIE];if(!token)return null;
+  const h=tokenHash(token);let userId=null;
+  if(pool){const r=await pool.query('SELECT user_id FROM sessions WHERE token_hash=$1 AND expires_at>now()',[h]);
+    if(!r.rows[0])return null;userId=r.rows[0].user_id;
+    pool.query('UPDATE sessions SET last_seen_at=now() WHERE token_hash=$1',[h]).catch(()=>{});}
+  else{const sess=mem.sessions.get(h);if(!sess||new Date(sess.expires_at)<=new Date()){mem.sessions.delete(h);return null}userId=sess.user_id;}
+  const user=await findUserById(userId);if(!user)return null;
+  const studio=await getStudioById(user.studio_id);if(!studio)return null;
+  return {user,studio};}
+async function optionalAuth(req,res,next){try{req.auth=await loadAuth(req)}catch(e){console.error('auth load',e);req.auth=null}next()}
+async function requireAuth(req,res,next){
+  try{req.auth=req.auth||await loadAuth(req)}catch(e){console.error('auth load',e)}
+  if(!req.auth)return res.status(401).json({ok:false,error:'Please log in to view your studio',login_url:'/login'});
+  next();}
+// Basic per-IP+email throttle for credential endpoints.
+const authAttempts=new Map();
+function authRateLimit(req,res,next){
+  const key=(req.ip||'')+'|'+cleanEmail(req.body?.email||req.body?.account?.email||req.body?.studio?.email);
+  const now=Date.now();const hits=(authAttempts.get(key)||[]).filter(t=>now-t<15*6e4);
+  if(hits.length>=30)return res.status(429).json({ok:false,error:'Too many attempts — please wait a few minutes'});
+  hits.push(now);authAttempts.set(key,hits);next();}
+function validateCredentials(body={}){
+  const fields={};const email=cleanEmail(body.email);const password=String(body.password||'');
+  if(!validEmail(email))fields.email='Enter a valid email';
+  if(password.length<8)fields.password='Password must be at least 8 characters';
+  if(password.length>200)fields.password='Password is too long';
+  return {email,password,fields};}
+async function createStudioRecord({name,owner_name='',email='',timezone='Asia/Kolkata',plan='growth',country='',city='',language='en',currency='INR'}){
+  const slugBase=(String(name||'studio').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'studio').slice(0,50);
+  const slug=slugBase+'-'+crypto.randomBytes(3).toString('hex');
+  const trialEnds=new Date(Date.now()+14*864e5);
+  if(pool){
+    const r=await pool.query(`INSERT INTO studios(name,slug,timezone,plan,status,trial_ends,owner_name,email,city,country,language,currency,setup_status)
+      VALUES($1,$2,$3,$4,'trial',$5,$6,$7,$8,$9,$10,$11,'in_progress') RETURNING *`,
+      [name,slug,timezone,plan,trialEnds.toISOString().slice(0,10),owner_name,email,city,country,language,currency]);
+    const studio=r.rows[0];
+    await pool.query(`INSERT INTO settings(studio_id,data) VALUES($1,$2) ON CONFLICT(studio_id) DO NOTHING`,[studio.id,JSON.stringify(DEFAULT_SETTINGS)]);
+    await pool.query(`INSERT INTO subscriptions(studio_id,plan,status,current_period_end,provider) VALUES($1,$2,'trial',now()+interval '14 days','razorpay')`,[studio.id,plan]);
+    return studio;}
+  const studio={id:Math.max(0,...mem.studios.map(x=>+x.id||0))+1,name,slug,timezone,plan,status:'trial',
+    trial_ends:trialEnds.toISOString().slice(0,10),owner_name,email,city,country,language,currency,setup_status:'in_progress'};
+  mem.studios.push(studio);mem.settingsByStudio[studio.id]={...DEFAULT_SETTINGS};
+  return studio;}
+async function createUserRecord({studio_id,name,email,password_hash}){
+  if(pool){const r=await pool.query(`INSERT INTO users(studio_id,name,email,password_hash,role) VALUES($1,$2,$3,$4,'owner') RETURNING *`,
+    [studio_id,name,email,password_hash]);return r.rows[0]}
+  const user={id:Math.max(0,...mem.users.map(x=>+x.id||0))+1,studio_id,name,email,password_hash,role:'owner',created_at:new Date().toISOString()};
+  mem.users.push(user);return user;}
+
 app.get('/api/health',(req,res)=>res.json({ok:true,db:pool?'postgres':'memory',time:new Date().toISOString()}));
-app.get('/api/overview',(req,res)=>res.json({studio:mem.studios[0],students:mem.students.length,classes:mem.classes.length,bookings:mem.bookings.length,revenue:mem.payments.reduce((a,p)=>a+p.amount,0)}));
-['studios','students','classes','bookings','payments','messages'].forEach(n=>app.get('/api/'+n,api(n)));
-// Editable studio settings (demo console gear ⚙). Whitelisted + clamped; persists to Postgres when available.
+app.post('/api/auth/signup',authRateLimit,async(req,res)=>{
+  try{
+    const body=req.body||{};const {email,password,fields}=validateCredentials(body);
+    const name=String(body.name||body.owner_name||'').trim().slice(0,120);
+    const studioName=String(body.studio_name||body.studioName||'').trim().slice(0,120);
+    if(name.length<2)fields.name='Your name is required';
+    if(studioName.length<2)fields.studio_name='Studio name is required';
+    if(Object.keys(fields).length)return res.status(400).json({ok:false,error:'Please fix the highlighted fields',fields});
+    if(await findUserByEmail(email))return res.status(409).json({ok:false,error:'An account with this email already exists — please log in',fields:{email:'Already registered'}});
+    const studio=await createStudioRecord({name:studioName,owner_name:name,email,
+      timezone:String(body.timezone||'Asia/Kolkata').slice(0,60),plan:['starter','growth','pro'].includes(body.plan)?body.plan:'growth',
+      country:String(body.country||'').slice(0,60),city:String(body.city||'').slice(0,80)});
+    let user;
+    try{user=await createUserRecord({studio_id:studio.id,name,email,password_hash:await hashPassword(password)});}
+    catch(e){if(e.code==='23505')return res.status(409).json({ok:false,error:'An account with this email already exists — please log in'});throw e}
+    await createSession(req,res,user.id);
+    res.status(201).json({ok:true,user:publicUser(user),studio,app_url:'/app',setup_url:'/#setup'});
+  }catch(e){console.error('signup',e);res.status(500).json({ok:false,error:'Could not create account — please retry'})}
+});
+app.post('/api/auth/login',authRateLimit,async(req,res)=>{
+  try{
+    const {email,password,fields}=validateCredentials(req.body||{});
+    if(!validEmail(email)||!password)return res.status(400).json({ok:false,error:'Enter your email and password',fields});
+    const user=await findUserByEmail(email);
+    const ok=await verifyPassword(password,user?user.password_hash:await DUMMY_HASH_PROMISE);
+    if(!user||!ok)return res.status(401).json({ok:false,error:'Email or password is incorrect'});
+    if(pool)pool.query('UPDATE users SET last_login_at=now() WHERE id=$1',[user.id]).catch(()=>{});
+    await createSession(req,res,user.id);
+    const studio=await getStudioById(user.studio_id);
+    res.json({ok:true,user:publicUser(user),studio,app_url:'/app'});
+  }catch(e){console.error('login',e);res.status(500).json({ok:false,error:'Could not log in — please retry'})}
+});
+app.post('/api/auth/logout',async(req,res)=>{await destroySession(req,res);res.json({ok:true})});
+app.get('/api/auth/me',optionalAuth,(req,res)=>{
+  if(!req.auth)return res.status(401).json({ok:false,error:'Not logged in'});
+  res.json({ok:true,user:publicUser(req.auth.user),studio:req.auth.studio});});
+
+// ---------- Studio-scoped data APIs (private) + labelled public demo APIs ----------
 const SETTING_KEYS=['demo_price','demo_prevent_duplicates','cancel_cutoff_hours','carryforward_max','student_reminder_evening_time','student_reminder_hours_before','teacher_alert_hours_before','class_capacity','plan_ab_days','plan_c_days','allow_data_export'];
 const clampSetting=(v,d,min,max)=>{const n=Number(v);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):d};
-function sanitizeSettings(body={},base=mem.settings){
-  const out={...base};
+function sanitizeSettings(body={},base=DEFAULT_SETTINGS){
+  const out={...DEFAULT_SETTINGS,...base};
   if('demo_price' in body)out.demo_price=clampSetting(body.demo_price,0,0,100000);
   if('demo_prevent_duplicates' in body)out.demo_prevent_duplicates=body.demo_prevent_duplicates!==false&&body.demo_prevent_duplicates!=='false';
   if('cancel_cutoff_hours' in body)out.cancel_cutoff_hours=clampSetting(body.cancel_cutoff_hours,1,0,72);
@@ -61,18 +215,106 @@ function sanitizeSettings(body={},base=mem.settings){
     if(days.length)out[k]=days.sort((a,b)=>((a+6)%7)-((b+6)%7));}
   if('allow_data_export' in body)out.allow_data_export=body.allow_data_export!==false&&body.allow_data_export!=='false';
   return Object.fromEntries(SETTING_KEYS.map(k=>[k,out[k]]));}
-app.get('/api/settings',async(req,res)=>{
-  if(pool){try{const r=await pool.query('SELECT data FROM settings WHERE studio_id=1');
-    if(r.rows[0]?.data)mem.settings=sanitizeSettings(r.rows[0].data);}catch(e){}}
-  res.json(mem.settings);});
-app.patch('/api/settings',async(req,res)=>{
-  try{mem.settings=sanitizeSettings(req.body||{});
-    if(pool)await pool.query(`INSERT INTO settings(studio_id,data) VALUES(1,$1)
-      ON CONFLICT(studio_id) DO UPDATE SET data=settings.data||EXCLUDED.data`,[JSON.stringify(mem.settings)]);
-    res.json(mem.settings);}
-  catch(e){console.error('settings patch',e);res.status(500).json({error:'Could not save settings'})}});
-app.post('/api/students',(req,res)=>{const s={id:Date.now(),studio_id:1,credits:8,status:'active',...req.body};mem.students.push(s);res.status(201).json(s)});
-app.post('/api/bookings',(req,res)=>{const c=mem.classes.find(x=>x.id==req.body.class_id);if(!c||c.booked>=c.capacity)return res.status(409).json({error:'Class full'});c.booked++;const b={id:Date.now(),studio_id:1,status:'booked',...req.body};mem.bookings.push(b);res.status(201).json(b)});
+async function getStudioSettings(studioId,isDemo=false){
+  if(pool){try{const r=await pool.query('SELECT data FROM settings WHERE studio_id=$1',[studioId]);
+    const data=r.rows[0]?.data||{};return sanitizeSettings(data,sanitizeSettings(data));}catch(e){console.error('settings get',e)}}
+  if(isDemo)return sanitizeSettings(mem.settings);
+  const saved=mem.settingsByStudio[studioId]||mem.setupSettings[studioId]||{};
+  return sanitizeSettings(saved,sanitizeSettings(saved));}
+async function saveStudioSettings(studioId,body,isDemo=false){
+  const current=await getStudioSettings(studioId,isDemo);
+  const next=sanitizeSettings(body||{},current);
+  if(pool){
+    const r=await pool.query('SELECT data FROM settings WHERE studio_id=$1',[studioId]);
+    const merged={...(r.rows[0]?.data||{}),...next};
+    await pool.query(`INSERT INTO settings(studio_id,data) VALUES($1,$2) ON CONFLICT(studio_id) DO UPDATE SET data=EXCLUDED.data`,
+      [studioId,JSON.stringify(merged)]);}
+  else if(isDemo){mem.settings=next}
+  else{mem.settingsByStudio[studioId]=next;
+    if(mem.setupSettings[studioId])mem.setupSettings[studioId]={...mem.setupSettings[studioId],...next};}
+  return next;}
+async function scopedRows(name,studioId){
+  if(pool){
+    const queries={
+      studios:'SELECT * FROM studios WHERE id=$1',
+      students:'SELECT * FROM students WHERE studio_id=$1 ORDER BY id DESC LIMIT 200',
+      classes:'SELECT * FROM classes WHERE studio_id=$1 ORDER BY starts_at ASC LIMIT 500',
+      bookings:`SELECT b.*,COALESCE(b.student,s.name) AS student,COALESCE(b.class_title,c.title) AS class_title
+        FROM bookings b LEFT JOIN students s ON s.id=b.student_id LEFT JOIN classes c ON c.id=b.class_id
+        WHERE b.studio_id=$1 ORDER BY b.id DESC LIMIT 200`,
+      payments:`SELECT p.*,COALESCE(p.student,s.name) AS student FROM payments p
+        LEFT JOIN students s ON s.id=p.student_id WHERE p.studio_id=$1 ORDER BY p.id DESC LIMIT 200`,
+      messages:'SELECT * FROM messages WHERE studio_id=$1 ORDER BY id DESC LIMIT 200'};
+    const r=await pool.query(queries[name],[studioId]);return r.rows;}
+  if(name==='studios')return mem.studios.filter(x=>+x.id===+studioId);
+  return (mem[name]||[]).filter(x=>+x.studio_id===+studioId)
+    .sort((a,b)=>name==='classes'?String(a.starts_at).localeCompare(String(b.starts_at)):(+b.id||0)-(+a.id||0));}
+async function overviewFor(studio){
+  const [students,classes,bookings,payments]=await Promise.all(
+    ['students','classes','bookings','payments'].map(n=>scopedRows(n,studio.id)));
+  return {studio,students:students.length,classes:classes.length,bookings:bookings.length,
+    revenue:payments.reduce((a,p)=>a+Number(p.amount||0),0)};}
+async function addStudent(studioId,body={}){
+  const name=String(body.name||'').trim().slice(0,120);
+  const phone=String(body.phone||'').trim().replace(/[\s()-]/g,'').slice(0,24);
+  const plan=String(body.plan||'Plan A').trim().slice(0,40);
+  const credits=Math.min(100,Math.max(0,Number(body.credits??8)||0));
+  if(name.length<2||!/^\+?\d{8,15}$/.test(phone)){const e=new Error('Add student name and a valid WhatsApp number');e.status=400;throw e}
+  if(pool){
+    try{const r=await pool.query(`INSERT INTO students(studio_id,name,phone,plan,credits,status) VALUES($1,$2,$3,$4,$5,'active') RETURNING *`,
+      [studioId,name,phone,plan,credits]);return r.rows[0];}
+    catch(e){if(e.code==='23505'){const err=new Error('A student with this WhatsApp number already exists');err.status=409;throw err}throw e}}
+  if(mem.students.some(x=>+x.studio_id===+studioId&&x.phone===phone)){const e=new Error('A student with this WhatsApp number already exists');e.status=409;throw e}
+  const s={id:Math.max(0,...mem.students.map(x=>+x.id||0))+1,studio_id:studioId,name,phone,plan,credits,status:'active'};
+  mem.students.push(s);return s;}
+async function addBooking(studioId,body={}){
+  const classId=Number(body.class_id);const student=String(body.student||'').trim().slice(0,120);
+  if(!classId||student.length<2){const e=new Error('Choose a class and add the student name');e.status=400;throw e}
+  if(pool){
+    const client=await pool.connect();
+    try{await client.query('BEGIN');
+      const cr=await client.query('SELECT * FROM classes WHERE id=$1 AND studio_id=$2 FOR UPDATE',[classId,studioId]);
+      const c=cr.rows[0];if(!c){await client.query('ROLLBACK');const e=new Error('Class not found in your studio');e.status=404;throw e}
+      if((c.booked||0)>=(c.capacity||6)){await client.query('ROLLBACK');const e=new Error('Class full');e.status=409;throw e}
+      await client.query('UPDATE classes SET booked=booked+1 WHERE id=$1',[classId]);
+      const r=await client.query(`INSERT INTO bookings(studio_id,class_id,student,class_title,status,source)
+        VALUES($1,$2,$3,$4,'booked',$5) RETURNING *`,[studioId,classId,student,c.title,String(body.source||'Console').slice(0,40)]);
+      await client.query('COMMIT');return r.rows[0];
+    }catch(e){try{await client.query('ROLLBACK')}catch{}throw e}finally{client.release()}}
+  const c=mem.classes.find(x=>+x.id===classId&&+x.studio_id===+studioId);
+  if(!c){const e=new Error('Class not found in your studio');e.status=404;throw e}
+  if((c.booked||0)>=(c.capacity||6)){const e=new Error('Class full');e.status=409;throw e}
+  c.booked++;const b={id:Math.max(0,...mem.bookings.map(x=>+x.id||0))+1,studio_id:studioId,class_id:classId,
+    student,class_title:c.title,status:'booked',source:String(body.source||'Console').slice(0,40),created_at:new Date().toISOString()};
+  mem.bookings.push(b);return b;}
+function registerStudioApis(prefix,resolveStudio){
+  // resolveStudio(req) -> {studio,isDemo} or null (401 handled by middleware for private)
+  app.get(prefix+'/overview',async(req,res)=>{try{const{studio}=await resolveStudio(req);res.json(await overviewFor(studio))}
+    catch(e){console.error('overview',e);res.status(500).json({error:'Could not load overview'})}});
+  ['studios','students','classes','bookings','payments','messages'].forEach(name=>
+    app.get(prefix+'/'+name,async(req,res)=>{try{const{studio}=await resolveStudio(req);res.json(await scopedRows(name,studio.id))}
+      catch(e){console.error(name,e);res.status(500).json({error:'Could not load '+name})}}));
+  app.get(prefix+'/settings',async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
+      res.json(await getStudioSettings(studio.id,isDemo))}
+    catch(e){console.error('settings get',e);res.status(500).json({error:'Could not load settings'})}});
+  app.patch(prefix+'/settings',async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
+      res.json(await saveStudioSettings(studio.id,req.body||{},isDemo))}
+    catch(e){console.error('settings patch',e);res.status(500).json({error:'Could not save settings'})}});
+  app.post(prefix+'/students',async(req,res)=>{try{const{studio}=await resolveStudio(req);
+      res.status(201).json(await addStudent(studio.id,req.body||{}))}
+    catch(e){res.status(e.status||500).json({error:e.status?e.message:'Could not add student'})}});
+  app.post(prefix+'/bookings',async(req,res)=>{try{const{studio}=await resolveStudio(req);
+      res.status(201).json(await addBooking(studio.id,req.body||{}))}
+    catch(e){res.status(e.status||500).json({error:e.status?e.message:'Could not book seat'})}});
+}
+// Private: login required, always the signed-in user's own studio (studio_id in body/query is ignored).
+app.use('/api',async(req,res,next)=>{
+  if(req.path.startsWith('/auth/')||req.path.startsWith('/demo/')||req.path==='/health'||
+     req.path==='/leads'||req.path.startsWith('/setup')||req.path.startsWith('/billing/'))return next();
+  return requireAuth(req,res,next);});
+registerStudioApis('/api',async req=>({studio:req.auth.studio,isDemo:false}));
+// Public demo: only the seeded demo studio, clearly labelled in the UI. Never a customer studio.
+registerStudioApis('/api/demo',async()=>({studio:await demoStudio(),isDemo:true}));
 app.post('/api/leads',(req,res)=>{const lead={id:Date.now(),...req.body};mem.leads.push(lead);res.status(201).json({ok:true,ref:makeRef(),lead})});
 
 // ---------- Active self-serve setup flow ----------
@@ -106,7 +348,11 @@ function normalizeSetup(body={}){
   const currency=clean(billing.currency||studio.currency||body.currency||defaults.currency,3).toUpperCase();
   const cycle=clean(billing.cycle||'monthly',20).toLowerCase()==='annual'?'annual':'monthly';
   const price=BILLING_PLANS[billingPlan]?(currency==='INR'?BILLING_PLANS[billingPlan].inr:BILLING_PLANS[billingPlan].usd):null;
+  const accountIn=body.account||{};
   return {
+    account:{name:clean(accountIn.name||studio.owner_name||body.owner_name,120),
+      email:cleanEmail(accountIn.email||studio.email||body.email),
+      password:String(accountIn.password||body.password||'')},
     ref:clean(body.ref||body.setup_ref,24).toUpperCase()||null,
     studio:{
       name:clean(studio.name||body.studio_name||body.name,120),
@@ -196,40 +442,51 @@ function generateClasses(d,studioId){
   }
   return out.sort((a,b)=>a.starts_at.localeCompare(b.starts_at));
 }
-function setupResponse(studio,settings,classes,checklist){
+function setupResponse(studio,settings,classes,checklist,user=null){
   return {ok:true,ref:studio.setup_ref,setup_ref:studio.setup_ref,studio_id:studio.id,
     status:studio.setup_status||'in_progress',setup_step:studio.setup_step||setupStep(checklist),
     studio,settings,classes_created:classes.length,classes:classes.slice(0,20),checklist,
-    resume_url:`/?setup=${encodeURIComponent(studio.setup_ref)}#setup`,
+    resume_url:`/?setup=${encodeURIComponent(studio.setup_ref)}#setup`,app_url:'/app',user:publicUser(user),
     next_steps:Object.values(checklist).filter(c=>!c.done).map(c=>c.next).filter(Boolean)};
 }
-async function saveSetup(d){
+async function saveSetup(d,opts={}){
+  const account=d.account||{};const setupData={...d};delete setupData.account;
   const checklist=buildChecklist(d,d.checklist_overrides);
   const step=setupStep(checklist);
   const status=checklist.go_live.done?'live':(step>=5?'ready_to_connect':'in_progress');
   const settings={...d.rules,student_plans:d.student_plans,timetable:d.timetable,whatsapp:d.whatsapp,billing:d.billing,setup_ref:d.ref};
   if(!pool){
-    let studio=d.ref?mem.studios.find(s=>s.setup_ref===d.ref):null;
+    let studio=opts.studioId?mem.studios.find(s=>+s.id===+opts.studioId)
+      :(d.ref?mem.studios.find(s=>s.setup_ref===d.ref):null);
+    if(studio&&studio.setup_ref)d.ref=studio.setup_ref;
     const isNew=!studio;
     if(!studio){studio={id:Math.max(0,...mem.studios.map(s=>+s.id||0))+1};mem.studios.push(studio)}
     Object.assign(studio,{name:d.studio.name,slug:slugify(d.studio.name)+'-'+d.ref.toLowerCase(),timezone:d.studio.timezone,plan:d.billing.plan,status:'trial',
       trial_ends:new Date(Date.now()+14*864e5).toISOString().slice(0,10),setup_ref:d.ref,owner_name:d.studio.owner_name,email:d.studio.email,
       city:d.studio.city,country:d.studio.country,language:d.studio.language,studio_type:d.studio.type,wa_number:d.whatsapp.number,
-      teacher_phone:d.whatsapp.teacher_number,currency:d.billing.currency,setup_step:step,setup_status:status,checklist,setup_data:d,updated_at:new Date().toISOString()});
+      teacher_phone:d.whatsapp.teacher_number,currency:d.billing.currency,setup_step:step,setup_status:status,checklist,setup_data:setupData,updated_at:new Date().toISOString()});
     mem.setupSettings[studio.id]=settings;
     mem.classes=mem.classes.filter(c=>!(c.studio_id===studio.id&&c.source==='setup'));
     const classes=generateClasses(d,studio.id).map((c,i)=>({id:Date.now()+i,...c}));
     mem.classes.push(...classes);
-    return {studio,settings,classes,checklist,isNew};
+    let user=opts.user||null;
+    if(!user&&account.email&&account.password){
+      user={id:Math.max(0,...mem.users.map(x=>+x.id||0))+1,studio_id:studio.id,
+        name:account.name||d.studio.owner_name||'Studio owner',email:account.email,
+        password_hash:await hashPassword(account.password),role:'owner',created_at:new Date().toISOString()};
+      mem.users.push(user);}
+    return {studio,settings,classes,checklist,isNew,user};
   }
   const client=await pool.connect();
   try{
     await client.query('BEGIN');
     let existing=null;
-    if(d.ref){const r=await client.query('SELECT * FROM studios WHERE setup_ref=$1 FOR UPDATE',[d.ref]);existing=r.rows[0]||null}
+    if(opts.studioId){const r=await client.query('SELECT * FROM studios WHERE id=$1 FOR UPDATE',[opts.studioId]);existing=r.rows[0]||null;
+      if(existing&&existing.setup_ref)d.ref=existing.setup_ref;}
+    else if(d.ref){const r=await client.query('SELECT * FROM studios WHERE setup_ref=$1 FOR UPDATE',[d.ref]);existing=r.rows[0]||null}
     const slug=slugify(d.studio.name)+'-'+d.ref.toLowerCase();
     const vals=[d.studio.name,slug,d.studio.timezone,d.billing.plan,'trial',d.ref,d.studio.owner_name,d.studio.email,d.studio.city,d.studio.country,
-      d.studio.language,d.studio.type,d.whatsapp.number,d.whatsapp.teacher_number,d.billing.currency,step,status,JSON.stringify(checklist),JSON.stringify(d)];
+      d.studio.language,d.studio.type,d.whatsapp.number,d.whatsapp.teacher_number,d.billing.currency,step,status,JSON.stringify(checklist),JSON.stringify(setupData)];
     let studio;
     if(existing){
       const r=await client.query(`UPDATE studios SET name=$1,slug=$2,timezone=$3,plan=$4,status=$5,setup_ref=$6,owner_name=$7,email=$8,city=$9,country=$10,
@@ -253,8 +510,13 @@ async function saveSetup(d){
     const sub=await client.query('SELECT id FROM subscriptions WHERE studio_id=$1 ORDER BY id DESC LIMIT 1',[studio.id]);
     if(sub.rows[0])await client.query(`UPDATE subscriptions SET plan=$1,status='trial',current_period_end=now()+interval '14 days',provider='razorpay' WHERE id=$2`,[d.billing.plan,sub.rows[0].id]);
     else await client.query(`INSERT INTO subscriptions(studio_id,plan,status,current_period_end,provider) VALUES($1,$2,'trial',now()+interval '14 days','razorpay')`,[studio.id,d.billing.plan]);
+    let user=opts.user||null;
+    if(!user&&account.email&&account.password){
+      const ur=await client.query(`INSERT INTO users(studio_id,name,email,password_hash,role) VALUES($1,$2,$3,$4,'owner') RETURNING *`,
+        [studio.id,account.name||d.studio.owner_name||'Studio owner',account.email,await hashPassword(account.password)]);
+      user=ur.rows[0];}
     await client.query('COMMIT');
-    return {studio,settings,classes,checklist,isNew:!existing};
+    return {studio,settings,classes,checklist,isNew:!existing,user};
   }catch(e){await client.query('ROLLBACK');throw e}finally{client.release()}
 }
 async function loadSetup(ref){
@@ -272,22 +534,58 @@ async function loadSetup(ref){
   const checklist=typeof studio.checklist==='string'?JSON.parse(studio.checklist):(studio.checklist||{});
   return setupResponse(studio,s.rows[0]?.data||{},c.rows,checklist);
 }
-app.post('/api/setup',async(req,res)=>{
+async function studioOwner(studioId){
+  if(pool){const r=await pool.query('SELECT * FROM users WHERE studio_id=$1 ORDER BY id LIMIT 1',[studioId]);return r.rows[0]||null}
+  return mem.users.find(u=>+u.studio_id===+studioId)||null;}
+async function findStudioByRef(ref){
+  ref=clean(ref,24).toUpperCase();if(!ref)return null;
+  if(pool){const r=await pool.query('SELECT * FROM studios WHERE setup_ref=$1',[ref]);return r.rows[0]||null}
+  return mem.studios.find(s=>s.setup_ref===ref)||null;}
+app.post('/api/setup',authRateLimit,optionalAuth,async(req,res)=>{
   try{
     const d=normalizeSetup(req.body||{});
     const fields=validateSetup(d);
+    let auth=req.auth||null;
+    const existingByRef=d.ref?await findStudioByRef(d.ref):null;
+    const existingOwner=existingByRef?await studioOwner(existingByRef.id):null;
+    if(existingOwner&&(!auth||+auth.user.id!==+existingOwner.id))
+      return res.status(401).json({ok:false,error:'This studio already has an account — please log in to continue setup',login_url:'/login'});
+    if(!auth&&d.account.email&&d.account.password){
+      const existingUser=await findUserByEmail(d.account.email);
+      if(existingUser){
+        if(!await verifyPassword(d.account.password,existingUser.password_hash))
+          return res.status(401).json({ok:false,error:'An account with this email exists and the password is incorrect — please log in',login_url:'/login'});
+        auth={user:existingUser,studio:await getStudioById(existingUser.studio_id)};}
+    }
+    if(!auth&&!existingByRef){
+      // New studio via wizard always creates the owner account too.
+      if(!validEmail(d.account.email))fields.email='Email is required to create your login';
+      if(!d.account.password||d.account.password.length<8)fields.password='Create a password (at least 8 characters) for your studio login';
+    }
     if(Object.keys(fields).length)return res.status(400).json({ok:false,error:'Please fix the highlighted fields',fields});
-    if(!d.ref)d.ref=makeRef();
-    const saved=await saveSetup(d);
-    res.status(saved.isNew?201:200).json(setupResponse(saved.studio,saved.settings,saved.classes,saved.checklist));
-  }catch(e){console.error('setup',e);res.status(500).json({ok:false,error:'Could not save setup — please retry'})}
+    if(!d.ref)d.ref=(auth&&auth.studio.setup_ref)||makeRef();
+    const saved=await saveSetup(d,auth?{studioId:auth.studio.id,user:auth.user}:{});
+    if(saved.user&&!auth)await createSession(req,res,saved.user.id);
+    else if(auth&&!parseCookies(req)[SESSION_COOKIE])await createSession(req,res,auth.user.id);
+    res.status(saved.isNew?201:200).json(setupResponse(saved.studio,saved.settings,saved.classes,saved.checklist,saved.user||auth?.user));
+  }catch(e){console.error('setup',e);
+    if(e.code==='23505')return res.status(409).json({ok:false,error:'An account with this email already exists — please log in',login_url:'/login'});
+    res.status(500).json({ok:false,error:'Could not save setup — please retry'})}
 });
-app.get('/api/setup/:ref',async(req,res)=>{
-  try{const out=await loadSetup(req.params.ref);if(!out)return res.status(404).json({ok:false,error:'Setup reference not found'});res.json(out)}
+app.get('/api/setup/:ref',optionalAuth,async(req,res)=>{
+  try{const studio=await findStudioByRef(req.params.ref);if(!studio)return res.status(404).json({ok:false,error:'Setup reference not found'});
+    const owner=await studioOwner(studio.id);
+    if(owner&&(!req.auth||+req.auth.user.id!==+owner.id))
+      return res.status(401).json({ok:false,error:'Please log in to resume your studio setup',login_url:'/login'});
+    const out=await loadSetup(req.params.ref);if(!out)return res.status(404).json({ok:false,error:'Setup reference not found'});res.json(out)}
   catch(e){console.error('setup get',e);res.status(500).json({ok:false,error:'Could not load setup'})}
 });
-app.patch('/api/setup/:ref',async(req,res)=>{
+app.patch('/api/setup/:ref',optionalAuth,async(req,res)=>{
   try{
+    const studioRow=await findStudioByRef(req.params.ref);if(!studioRow)return res.status(404).json({ok:false,error:'Setup reference not found'});
+    const owner=await studioOwner(studioRow.id);
+    if(owner&&(!req.auth||+req.auth.user.id!==+owner.id))
+      return res.status(401).json({ok:false,error:'Please log in to update your studio setup',login_url:'/login'});
     const current=await loadSetup(req.params.ref);if(!current)return res.status(404).json({ok:false,error:'Setup reference not found'});
     const base=(current.studio.setup_data&&typeof current.studio.setup_data==='object')?current.studio.setup_data:{};
     const merged={...base,...(req.body||{}),ref:current.ref,
@@ -296,10 +594,10 @@ app.patch('/api/setup/:ref',async(req,res)=>{
       timetable:{...(base.timetable||{}),...(req.body?.timetable||{})},
       billing:{...(base.billing||{}),...(req.body?.billing||{})},
       checklist:{...(current.checklist||{}),...(req.body?.checklist||{})}};
-    const d=normalizeSetup(merged);d.ref=current.ref;
+    const d=normalizeSetup(merged);d.ref=current.ref;d.account={name:'',email:'',password:''};
     const fields=validateSetup(d);if(Object.keys(fields).length)return res.status(400).json({ok:false,error:'Please fix the highlighted fields',fields});
-    const saved=await saveSetup(d);
-    res.json(setupResponse(saved.studio,saved.settings,saved.classes,saved.checklist));
+    const saved=await saveSetup(d,{studioId:studioRow.id,user:req.auth?.user||owner||null});
+    res.json(setupResponse(saved.studio,saved.settings,saved.classes,saved.checklist,saved.user));
   }catch(e){console.error('setup patch',e);res.status(500).json({ok:false,error:'Could not update setup'})}
 });
 
@@ -309,5 +607,9 @@ app.post('/webhook/whatsapp',(req,res)=>{const studio=mem.studios[0];if(['paused
 // Razorpay stub (replace with SDK + signature verify when keys added)
 app.post('/api/billing/razorpay/order',(req,res)=>res.json({stub:true,amount:(req.body.amount||999)*100,currency:'INR',note:'Add RAZORPAY_KEY_ID/SECRET to go live'}));
 app.post('/webhook/razorpay',(req,res)=>res.json({ok:true,stub:true,event:req.body.event||null}));
+app.use(express.static(path.join(__dirname,'public')));
+app.get(['/login','/signup','/app','/app/*'],(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
-const port=process.env.PORT||3000;migrate().then(()=>app.listen(port,()=>console.log('ClassBookingOnChat on '+port)));
+const port=process.env.PORT||3000;
+if(require.main===module)migrate().then(()=>app.listen(port,()=>console.log('ClassBookingOnChat on '+port)));
+module.exports={app,migrate,mem,hashPassword,verifyPassword};
