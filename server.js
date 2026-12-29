@@ -228,8 +228,13 @@ function sanitizeNestedSettings(body,base,out){
     price:clampSetting(pl.price,DEFAULT_STUDENT_PLANS[i]?.price||0,0,1000000)}));
   if(body.billing&&typeof body.billing==='object'||base.billing){
     const b={...(base.billing||{}),...(body.billing||{})};
-    out.billing={plan:['starter','growth','pro'].includes(b.plan)?b.plan:'growth',
-      cycle:b.cycle==='annual'?'annual':'monthly',currency:cleanS(b.currency||'INR',3).toUpperCase(),
+    const bp=['starter','growth','pro'].includes(b.plan)?b.plan:'growth';
+    const cur=cleanS(b.currency||'INR',3).toUpperCase();const cyc=b.cycle==='annual'?'annual':'monthly';
+    const pr=typeof BILLING_PLANS!=='undefined'&&BILLING_PLANS[bp]?(cur==='INR'?BILLING_PLANS[bp].inr:cur==='EUR'?BILLING_PLANS[bp].eur:BILLING_PLANS[bp].usd):null;
+    out.billing={plan:bp,plan_name:typeof BILLING_PLANS!=='undefined'?BILLING_PLANS[bp]?.name||null:null,
+      max_students:typeof BILLING_PLANS!=='undefined'?BILLING_PLANS[bp]?.max_students??null:null,
+      cycle:cyc,currency:cur,price:pr,cycle_price:pr==null?null:(cyc==='annual'?pr*10:pr),
+      annual_note:'Annual billing: 2 months free (pay 10 months)',meta_fees_included:false,
       trial_days:14,status:cleanS(b.status||'trial',40)};}
 }
 function sanitizeSettings(body={},base=DEFAULT_SETTINGS){
@@ -422,7 +427,7 @@ app.post('/api/leads',async(req,res)=>{try{
 }catch(e){console.error('lead',e);res.status(500).json({ok:false,error:'Could not save your details — please retry'})}});
 
 // ---------- Active self-serve setup flow ----------
-const BILLING_PLANS={starter:{name:'Starter',inr:499,usd:29},growth:{name:'Growth',inr:999,usd:59},pro:{name:'Pro',inr:1999,usd:99}};
+const BILLING_PLANS={starter:{name:'Starter',inr:499,usd:39,eur:35,max_students:50},growth:{name:'Growth',inr:999,usd:69,eur:59,max_students:150},pro:{name:'Pro',inr:1999,usd:119,eur:99,max_students:null}};
 const COUNTRY_DEFAULTS={India:{timezone:'Asia/Kolkata',language:'en',currency:'INR',dial:'+91'},France:{timezone:'Europe/Paris',language:'fr',currency:'EUR',dial:'+33'},UAE:{timezone:'Asia/Dubai',language:'en',currency:'AED',dial:'+971'},'United States':{timezone:'America/New_York',language:'en',currency:'USD',dial:'+1'},'United Kingdom':{timezone:'Europe/London',language:'en',currency:'GBP',dial:'+44'},Other:{timezone:'UTC',language:'en',currency:'USD',dial:''}};
 const clean=(v,max=160)=>String(v??'').trim().slice(0,max);
 const slugify=v=>clean(v,80).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'studio';
@@ -458,7 +463,7 @@ function normalizeSetup(body={}){
   const billingPlan=clean(billing.plan||body.billing_plan||body.plan||'growth',20).toLowerCase();
   const currency=clean(billing.currency||studio.currency||body.currency||defaults.currency,3).toUpperCase();
   const cycle=clean(billing.cycle||'monthly',20).toLowerCase()==='annual'?'annual':'monthly';
-  const price=BILLING_PLANS[billingPlan]?(currency==='INR'?BILLING_PLANS[billingPlan].inr:BILLING_PLANS[billingPlan].usd):null;
+  const price=BILLING_PLANS[billingPlan]?(currency==='INR'?BILLING_PLANS[billingPlan].inr:currency==='EUR'?BILLING_PLANS[billingPlan].eur:BILLING_PLANS[billingPlan].usd):null;
   const accountIn=body.account||{};
   return {
     account:{name:clean(accountIn.name||studio.owner_name||body.owner_name,120),
@@ -484,7 +489,7 @@ function normalizeSetup(body={}){
     },
     timetable:{days,slots,capacity:num(tt.capacity??body.capacity,6,1,50),generate_days:num(tt.generate_days,14,1,31)},
     student_plans:studentPlans,
-    billing:{plan:billingPlan,plan_name:BILLING_PLANS[billingPlan]?.name||null,cycle,currency,price,cycle_price:price==null?null:(cycle==='annual'?price*10:price),trial_days:14,status:'trial'},
+    billing:{plan:billingPlan,plan_name:BILLING_PLANS[billingPlan]?.name||null,max_students:BILLING_PLANS[billingPlan]?.max_students??null,cycle,currency,price,cycle_price:price==null?null:(cycle==='annual'?price*10:price),annual_note:'Annual billing: 2 months free (pay 10 months)',meta_fees_included:false,trial_days:14,status:'trial'},
     rules:sanitizeSettings(body.rules||{}),
     checklist_overrides:(body.checklist&&typeof body.checklist==='object')?body.checklist:{}
   };
