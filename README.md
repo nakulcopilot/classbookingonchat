@@ -18,4 +18,10 @@ DATABASE_URL=postgres://classbooking:...@localhost:5432/classbooking PORT=3000 n
 ```
 Put behind nginx reverse proxy to 127.0.0.1:3000, systemd/pm2 for persistence.
 
-Endpoints: /api/health /api/overview /api/students /api/classes /api/bookings /api/payments /api/messages /api/settings /api/leads, GET/POST /webhook/whatsapp, POST /webhook/razorpay (stub).
+## Self-serve setup
+Wizard at `/#setup` (Studio → WhatsApp → Timetable & student plans → Billing → Checklist).
+- `POST /api/setup` — creates/updates (same `ref`) studio + settings + 14 days of classes + trial subscription in Postgres (in-memory fallback without DATABASE_URL); returns `ref`, `checklist`, `classes_created`, `resume_url`.
+- `GET /api/setup/:ref` — resume state. `PATCH /api/setup/:ref` — update fields/checklist (e.g. `{"checklist":{"test_booking":true}}`).
+- Resume link: `/?setup=CB-XXXXXX#setup`. Draft autosaves in browser localStorage.
+
+Endpoints: /api/health /api/overview /api/students /api/classes /api/bookings /api/payments /api/messages /api/settings /api/leads /api/setup /api/setup/:ref, GET/POST /webhook/whatsapp, POST /webhook/razorpay (stub).
