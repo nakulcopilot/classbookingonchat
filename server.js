@@ -377,6 +377,25 @@ function maskDemo(value){
     if(out.studio)out.studio=maskDemo(out.studio);
     return out}
   return value}
+
+function parseStudentImport(body={}){
+  let raw=[];
+  if(Array.isArray(body.rows))raw=body.rows.map(r=>[r.name,r.phone,r.plan,r.credits]);
+  else String(body.text||body.csv||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean)
+    .forEach(line=>raw.push(line.split(/[,;\t]/).map(x=>x.trim().replace(/^"|"$/g,''))));
+  const rows=[],errors=[];
+  raw.forEach((parts,i)=>{
+    if(i===0&&/name/i.test(String(parts[0]||''))&&/phone|whatsapp|mobile|number/i.test(parts.join(' ')))return;
+    const name=String(parts[0]||'').trim().slice(0,120);
+    const phone=String(parts[1]||'').trim().replace(/[\s()-]/g,'').slice(0,24);
+    const plan=String(parts[2]||'Plan A').trim().slice(0,40)||'Plan A';
+    const creditsRaw=parts[3]===undefined||parts[3]===''?8:Number(parts[3]);
+    if(name.length<2||!/^\+?\d{8,15}$/.test(phone)){errors.push(`Line ${i+1}: check name + WhatsApp number with country code`);return}
+    rows.push({name,phone,plan,credits:Math.min(100,Math.max(0,Number.isFinite(creditsRaw)?creditsRaw:8))});
+  });
+  return{rows:rows.slice(0,200),errors};
+}
+
 function registerStudioApis(prefix,resolveStudio){
   // resolveStudio(req) -> {studio,isDemo} or null (401 handled by middleware for private)
   app.get(prefix+'/overview',async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
@@ -404,6 +423,31 @@ function registerStudioApis(prefix,resolveStudio){
           plan:String(b.plan||'Plan A').slice(0,40),credits:Math.min(100,Math.max(0,Number(b.credits??8)||0)),status:'active',demo_simulated:true})}
       res.status(201).json(await addStudent(studio.id,req.body||{}))}
     catch(e){res.status(e.status||500).json({error:e.status?e.message:'Could not add student'})}});
+
+  app.post(prefix+'/students/import',async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
+      const{rows,errors}=parseStudentImport(req.body||{});
+      if(!rows.length)return res.status(400).json({error:'No valid students found. Use: Name, WhatsApp number, Plan, Credits — one per line.',errors});
+      if(isDemo){const seen=new Set();let added=0,skipped=errors.length;
+        rows.forEach(r=>{if(seen.has(r.phone)||added>=BILLING_PLANS.standard.max_students)skipped++;else{seen.add(r.phone);added++}});
+        return res.json({ok:true,added,skipped,errors,demo_simulated:true,note:'Demo import simulated — nothing saved.'})}
+      let added=0,skipped=errors.length;const seen=new Set();
+      for(const row of rows){
+        if(seen.has(row.phone)){skipped++;errors.push(row.phone+': duplicate in import, skipped');continue}
+        seen.add(row.phone);
+        try{await addStudent(studio.id,row);added++}
+        catch(e){skipped++;errors.push(row.name+': '+e.message)}
+      }
+      res.json({ok:true,added,skipped,errors});
+    }catch(e){console.error('students import',e);res.status(500).json({error:'Could not import students'})}});
+  app.get(prefix+'/export',async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
+      const[students,classes,bookings,payments,messages,settings]=await Promise.all([
+        scopedRows('students',studio.id),scopedRows('classes',studio.id),scopedRows('bookings',studio.id),
+        scopedRows('payments',studio.id),scopedRows('messages',studio.id),getStudioSettings(studio.id,isDemo)]);
+      const data={exported_at:new Date().toISOString(),studio,students,classes,bookings,payments,messages,settings,
+        note:isDemo?'Public demo export with masked numbers.':'Your studio data export. Keep this file private.'};
+      res.setHeader('Content-Disposition','attachment; filename="classbookingonchat-export.json"');
+      res.json(isDemo?maskDemo(data):data);
+    }catch(e){console.error('export',e);res.status(500).json({error:'Could not export data'})}});
   app.post(prefix+'/bookings',async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
       if(isDemo){const b=req.body||{};const student=String(b.student||'').trim().slice(0,120);
         if(!Number(b.class_id)||student.length<2)return res.status(400).json({error:'Choose a class and add the student name'});
@@ -416,7 +460,7 @@ function registerStudioApis(prefix,resolveStudio){
 app.use('/api',async(req,res,next)=>{
   if(req.path.startsWith('/auth/')||req.path.startsWith('/demo/')||req.path==='/health'||
      req.path==='/leads'||req.path.startsWith('/setup')||req.path.startsWith('/billing/'))return next();
-  const priv=['/overview','/studios','/students','/classes','/bookings','/payments','/messages','/settings'];
+  const priv=['/overview','/studios','/students','/students/import','/export','/classes','/bookings','/payments','/messages','/settings'];
   if(!priv.includes(req.path))return next(); // unknown API -> 404 JSON below
   return requireAuth(req,res,next);});
 registerStudioApis('/api',async req=>({studio:req.auth.studio,isDemo:false}));
