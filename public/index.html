@@ -1,18 +1,382 @@
-<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Class Booking on Chat — WhatsApp booking for studios</title><style>
-*{box-sizing:border-box}body{font-family:Inter,system-ui;margin:0;color:#0f172a;background:#f8fafc}header{position:sticky;top:0;background:#fff;border-bottom:1px solid #e2e8f0;padding:14px 5%;display:flex;justify-content:space-between}nav a{margin:0 10px;color:#0f766e;text-decoration:none;font-weight:600}.hero{padding:70px 5%;background:linear-gradient(135deg,#0f766e,#134e4a);color:#fff}.hero h1{font-size:clamp(34px,6vw,64px);max-width:800px}.btn{background:#f59e0b;color:#111;padding:14px 22px;border-radius:12px;border:0;font-weight:800;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;padding:40px 5%}.card{background:#fff;border:1px solid #e2e8f0;border-radius:18px;padding:22px;box-shadow:0 8px 30px #0001}.price{font-size:36px;font-weight:900}section{padding:30px 5%}input,select{padding:12px;border:1px solid #cbd5e1;border-radius:10px;width:100%;margin:6px 0}.console{display:none}.tabs button{margin:4px;padding:10px 14px;border-radius:999px;border:1px solid #99f6e4;background:#fff;cursor:pointer}.tabs button.on{background:#0f766e;color:#fff}table{width:100%;border-collapse:collapse}td,th{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left}footer{padding:30px 5%;color:#64748b}</style></head><body>
-<header><b>💬 ClassBookingOnChat</b><nav><a href=#demo>Demo</a><a href=#pricing>Pricing</a><a href=#setup>Setup</a><a href=#console onclick="showConsole(event)">Studio Console</a></nav></header>
-<div class=hero><h1>Students book classes on WhatsApp. You manage everything in one console.</h1><p>No Google Sheets. Postgres-powered bookings, credits, reminders, payments and subscription control.</p><button class=btn onclick="document.getElementById('lead').scrollIntoView()">Start 14-day free trial</button></div>
-<div class=grid><div class=card><h3>Conversational booking</h3><p>“book tomorrow 5pm” — buttons, credits, cancellations, waitlist.</p></div><div class=card><h3>Teacher console</h3><p>Schedule, students, attendance, payments, messages, settings.</p></div><div class=card><h3>Subscription gate</h3><p>Payment reminders, grace period, auto-pause and instant resume.</p></div><div class=card><h3>Your WhatsApp number</h3><p>Each studio uses its own WhatsApp Business API number and data.</p></div></div>
-<section id=demo><h2>Live demo</h2><div class=card><p><b>Student:</b> book tomorrow 5pm</p><p><b>Studio:</b> ✅ Booked Mat Pilates tomorrow 5–6 PM. Credits left: 7.</p><button class=btn onclick="showConsole(event)">Open demo console</button></div></section>
-<section id=pricing><h2>Pricing</h2><div class=grid><div class=card><h3>Starter</h3><div class=price>₹499<span>/mo</span></div><p>India · $29 other countries</p></div><div class=card><h3>Growth</h3><div class=price>₹999<span>/mo</span></div><p>Reminders + reports · $59</p></div><div class=card><h3>Pro</h3><div class=price>₹1,999<span>/mo</span></div><p>Multi-teacher · $99</p></div></div></section>
-<section id=setup><h2>Self-serve setup</h2><ol><li>Create studio + timezone</li><li>Connect your WhatsApp Business number (Meta Embedded Signup)</li><li>Add timetable & plans</li><li>Send test “hi”, go live</li></ol></section>
-<section id=lead><h2>Book your trial</h2><form onsubmit="lead(event)"><input name=name placeholder="Studio name" required><input name=phone placeholder="WhatsApp number" required><input name=city placeholder=City><button class=btn>Request trial</button><p id=leadOut></p></form></section>
-<section id=console class=console><h2>Studio Console — Demo</h2><div class=tabs id=tabs></div><div class=card id=panel>Loading…</div></section>
-<footer>ClassBookingOnChat · WhatsApp booking for Pilates, yoga & fitness studios · Privacy-first, export your data anytime.</footer>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Class Booking on Chat — WhatsApp booking for Pilates & fitness studios</title>
+<meta name="description" content="Students book on WhatsApp. Teachers manage schedule, credits, attendance, payments and reminders in one beautiful console. Postgres-powered, no spreadsheets.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#10201d;--muted:#5b6b67;--teal:#0f766e;--teal2:#115e59;--mint:#ccfbf1;--cream:#fffaf0;--amber:#f59e0b;--line:#e2e8f0;--card:#fff;--shadow:0 24px 60px rgba(15,60,55,.14);--r:22px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:#f7faf9;line-height:1.55}
+a{color:inherit}img{max-width:100%;display:block}
+.wrap{width:min(1180px,92%);margin:auto}
+header{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:-.02em;text-decoration:none}
+.logo-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--teal),#14b8a6);color:#fff;display:grid;place-items:center;font-size:19px;box-shadow:0 10px 24px rgba(15,118,110,.35)}
+nav.links{display:flex;gap:22px;align-items:center;font-weight:600;font-size:14px}
+nav.links a{text-decoration:none;color:#334155}nav.links a:hover{color:var(--teal)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;text-decoration:none;font-weight:800;border-radius:999px;padding:13px 22px;font-size:15px;transition:.2s}
+.btn:hover{transform:translateY(-1px)}
+.btn-primary{background:var(--amber);color:#1c1203;box-shadow:0 14px 30px rgba(245,158,11,.35)}
+.btn-teal{background:var(--teal);color:#fff;box-shadow:0 14px 30px rgba(15,118,110,.3)}
+.btn-ghost{background:#fff;color:var(--teal2);border:1px solid #99f6e4}
+.btn-small{padding:9px 16px;font-size:13px}
+.hero{position:relative;overflow:hidden;background:linear-gradient(120deg,#0b3b36 0%,#0f766e 55%,#0d9488 100%);color:#fff}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(600px 300px at 85% 10%,rgba(245,158,11,.35),transparent 60%),radial-gradient(500px 260px at 5% 95%,rgba(45,212,191,.35),transparent 60%)}
+.hero-grid{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:44px;align-items:center;padding:72px 0 84px}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+h1{font-family:Fraunces,serif;font-size:clamp(40px,5.6vw,68px);line-height:1.04;letter-spacing:-.02em;margin:20px 0 16px}
+h1 em{font-style:normal;color:#fcd34d}
+.lead{font-size:18px;color:#d7f3ee;max-width:560px;margin:0 0 28px}
+.hero-ctas{display:flex;gap:12px;flex-wrap:wrap}
+.trust{display:flex;gap:22px;flex-wrap:wrap;margin-top:30px;font-size:13.5px;color:#c8ece6;font-weight:600}
+.trust b{color:#fff;font-size:17px;display:block}
+.hero-media{position:relative}
+.hero-img{border-radius:28px;box-shadow:var(--shadow);aspect-ratio:4/3.4;object-fit:cover;width:100%}
+.float-card{position:absolute;background:#fff;color:var(--ink);border-radius:16px;box-shadow:var(--shadow);padding:13px 16px;font-size:13px}
+.float-card b{display:block;font-size:14px}
+.fc1{left:-18px;bottom:34px}.fc2{right:-10px;top:22px}
+.dot{width:9px;height:9px;border-radius:50%;background:#22c55e;display:inline-block;margin-right:6px}
+section{padding:76px 0}
+.kicker{color:var(--teal);font-weight:900;letter-spacing:.08em;text-transform:uppercase;font-size:12.5px}
+h2{font-family:Fraunces,serif;font-size:clamp(30px,4vw,44px);line-height:1.12;letter-spacing:-.015em;margin:10px 0 12px}
+.sub{color:var(--muted);max-width:680px;font-size:16.5px;margin:0}
+.grid{display:grid;gap:20px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:1fr 1fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px;box-shadow:0 10px 34px rgba(15,40,35,.06)}
+.icon{width:48px;height:48px;border-radius:14px;background:var(--mint);display:grid;place-items:center;font-size:22px;margin-bottom:14px}
+.card h3{margin:0 0 8px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:14.5px}
+.demo-band{background:linear-gradient(180deg,#ecfdf5,#f7faf9)}
+.demo-grid{display:grid;grid-template-columns:.92fr 1.08fr;gap:36px;align-items:start;margin-top:34px}
+.phone{background:#0b141a;border-radius:36px;padding:12px;box-shadow:var(--shadow);max-width:400px;margin:auto;width:100%}
+.screen{background:#ece5dd;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;height:560px}
+.wa-head{background:#075e54;color:#fff;padding:14px 16px;display:flex;gap:11px;align-items:center}
+.avatar{width:38px;height:38px;border-radius:50%;background:#fcd34d;color:#7c4a03;display:grid;place-items:center;font-weight:900}
+.wa-head small{display:block;color:#bfe8df;font-size:12px}
+.chat{flex:1;overflow-y:auto;padding:16px 13px;display:flex;flex-direction:column;gap:9px}
+.bubble{max-width:84%;padding:9px 12px;border-radius:12px;font-size:14px;line-height:1.45;box-shadow:0 1px 2px rgba(0,0,0,.12);white-space:pre-line}
+.bubble.in{background:#fff;align-self:flex-start;border-top-left-radius:3px}
+.bubble.out{background:#d9fdd3;align-self:flex-end;border-top-right-radius:3px}
+.bubble .time{display:block;text-align:right;font-size:10.5px;color:#8696a0;margin-top:3px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 13px 10px}
+.chip{border:1px solid #25d366;color:#075e54;background:#fff;border-radius:999px;padding:7px 13px;font-weight:700;font-size:13px;cursor:pointer}
+.chip:hover{background:#dcf8e8}
+.composer{display:flex;gap:8px;padding:10px;background:#f0f2f5}
+.composer input{flex:1;border:0;border-radius:999px;padding:12px 16px;font:inherit;font-size:14px;outline:none}
+.send{width:46px;height:46px;border-radius:50%;border:0;background:#25d366;color:#fff;font-size:18px;cursor:pointer;flex:none}
+.mini-console{background:#fff;border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);overflow:hidden}
+.mini-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line)}
+.mini-head b{font-size:15px}.live{color:#15803d;font-weight:800;font-size:12.5px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:18px 20px}
+.kpi{background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:14px}
+.kpi small{color:var(--muted);font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+.kpi b{display:block;font-size:24px;margin-top:2px}
+.class-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 20px;border-top:1px solid #eef2f2;font-size:14px}
+.seats{font-weight:800;color:var(--teal)} .bar{height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:6px;width:170px}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#2dd4bf);border-radius:99px}
+.gallery{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:18px;margin-top:34px}
+.gallery figure{margin:0;border-radius:22px;overflow:hidden;position:relative;box-shadow:0 14px 36px rgba(15,40,35,.12)}
+.gallery img{width:100%;height:100%;min-height:260px;object-fit:cover}
+.gallery figcaption{position:absolute;left:14px;bottom:14px;background:rgba(255,255,255,.92);padding:8px 13px;border-radius:999px;font-weight:800;font-size:13px}
+.toggle{display:inline-flex;background:#e6f4f1;border-radius:999px;padding:5px;gap:4px;margin:22px 0}
+.toggle button{border:0;background:transparent;padding:9px 18px;border-radius:999px;font-weight:800;cursor:pointer;color:var(--teal2)}
+.toggle button.on{background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.1)}
+.price-card{position:relative}
+.price-card.pop{border:2px solid var(--teal);transform:translateY(-8px);box-shadow:var(--shadow)}
+.badge{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--amber);color:#1c1203;font-weight:900;font-size:12px;padding:6px 14px;border-radius:999px;white-space:nowrap}
+.price{font-size:44px;font-weight:900;letter-spacing:-.03em;margin:8px 0 2px}.price span{font-size:15px;color:var(--muted);font-weight:600}
+.price-card ul{list-style:none;padding:0;margin:18px 0 22px;display:grid;gap:10px;font-size:14.5px}
+.price-card li:before{content:"✓ ";color:var(--teal);font-weight:900}
+.note{color:var(--muted);font-size:13.5px;margin-top:16px}
+.setup-band{background:#0b3b36;color:#fff}
+.setup-band .sub{color:#c8ece6}.setup-band .kicker{color:#5eead4}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:36px}
+.shot{background:#fff;color:var(--ink);border-radius:20px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.25)}
+.shot-ui{padding:18px;background:linear-gradient(180deg,#f0fdf9,#fff);min-height:168px;border-bottom:1px solid var(--line)}
+.shot-ui .bar-top{display:flex;gap:6px;margin-bottom:14px}.shot-ui .bar-top i{width:10px;height:10px;border-radius:50%;background:#cbd5e1}
+.mock-line{height:12px;border-radius:99px;background:#dbe7e3;margin:9px 0}.mock-line.short{width:55%}.mock-line.teal{background:#99f6e4;width:72%}
+.mock-btn{display:inline-block;background:var(--teal);color:#fff;font-weight:800;font-size:12.5px;padding:8px 14px;border-radius:999px;margin-top:8px}
+.mock-chat{background:#dcf8e8;border-radius:12px;padding:10px 12px;font-size:13px;margin:8px 0;max-width:88%}
+.mock-chat.white{background:#fff;border:1px solid var(--line)}
+.shot-body{padding:18px}.shot-body h3{margin:0 0 6px;font-size:16px}.shot-body p{margin:0;color:var(--muted);font-size:14px}
+.step-no{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--mint);color:var(--teal2);font-weight:900;font-size:13px;margin-bottom:10px}
+.lead-grid{display:grid;grid-template-columns:1fr 1fr;gap:36px;align-items:center}
+form .field{margin-bottom:14px}label{display:block;font-weight:700;font-size:13.5px;margin-bottom:6px}
+input,select,textarea{width:100%;padding:13px 15px;border:1.5px solid #cbd5e1;border-radius:13px;font:inherit;font-size:15px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--teal);box-shadow:0 0 0 4px rgba(20,184,166,.15)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.success{display:none;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;border-radius:14px;padding:14px 16px;font-weight:700;margin-top:14px}
+.console-band{background:#f1f5f4}
+.console-shell{background:#fff;border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);overflow:hidden;margin-top:32px}
+.console-top{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:18px 22px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.console-top h3{margin:0;font-size:18px}.console-top p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;padding:16px 22px 0}
+.tabs button{border:1px solid #99f6e4;background:#fff;color:var(--teal2);padding:9px 16px;border-radius:999px;font-weight:800;font-size:13.5px;cursor:pointer}
+.tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.panel{padding:22px}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.panel-head h4{margin:0;font-size:17px}
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:16px}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+th{background:#f8fafc;text-align:left;padding:12px 14px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+td{padding:13px 14px;border-top:1px solid #eef2f2;vertical-align:middle}
+tr:hover td{background:#fbfefd}
+.pill{display:inline-block;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800}
+.pill.green{background:#dcfce7;color:#166534}.pill.amber{background:#fef3c7;color:#92400e}.pill.gray{background:#e2e8f0;color:#475569}.pill.teal{background:var(--mint);color:var(--teal2)}
+.avatar-sm{width:34px;height:34px;border-radius:50%;background:var(--mint);color:var(--teal2);display:inline-grid;place-items:center;font-weight:900;font-size:12.5px;margin-right:9px;vertical-align:middle}
+.empty{text-align:center;color:var(--muted);padding:34px}
+.inline-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px}
+.stat{background:linear-gradient(160deg,#f0fdf9,#fff);border:1px solid #ccfbf1;border-radius:18px;padding:20px}
+.stat small{color:var(--muted);font-weight:800;text-transform:uppercase;font-size:11.5px;letter-spacing:.05em}
+.stat b{display:block;font-size:32px;margin:4px 0}.stat p{margin:0;color:var(--muted);font-size:13.5px}
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.toast{position:fixed;right:20px;bottom:20px;background:#10201d;color:#fff;padding:14px 18px;border-radius:14px;box-shadow:var(--shadow);font-weight:700;opacity:0;pointer-events:none;transform:translateY(8px);transition:.25s;z-index:99;max-width:min(360px,90vw)}
+.toast.show{opacity:1;transform:none}
+footer{background:#0b2421;color:#b9d8d2;padding:52px 0 34px}
+.foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+footer a{color:#fff;text-decoration:none;font-weight:700}
+@media(max-width:960px){.hero-grid,.demo-grid,.lead-grid{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}.g3,.steps{grid-template-columns:1fr 1fr}.gallery{grid-template-columns:1fr 1fr}.fc1{left:10px}.fc2{right:10px}nav.links a:not(.btn){display:none}}
+@media(max-width:600px){section{padding:52px 0}.g4,.g3,.steps,.gallery,.form-row{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.price-card.pop{transform:none}.screen{height:520px}.hero-grid{padding:48px 0 60px}}
+</style></head><body>
+<header><div class="wrap nav">
+<a class="logo" href="#top"><span class="logo-mark">💬</span>ClassBookingOnChat</a>
+<nav class="links"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#pricing">Pricing</a><a href="#setup">Setup</a><a href="#console">Console</a><a class="btn btn-teal btn-small" href="#trial">Start free trial</a></nav>
+</div></header>
+
+<div class="hero" id="top"><div class="wrap hero-grid">
+<div>
+<span class="eyebrow">● WhatsApp booking for studios</span>
+<h1>Students book on WhatsApp. <em>You just teach.</em></h1>
+<p class="lead">No app to download, no spreadsheet to wrestle. Students book, cancel and check credits in chat — while your schedule, attendance, payments and reminders run themselves in one beautiful console.</p>
+<div class="hero-ctas"><a class="btn btn-primary" href="#trial">Start 14-day free trial →</a><a class="btn btn-ghost" href="#demo">▶ Try the live demo</a></div>
+<div class="trust"><span><b>2 min</b>student booking</span><span><b>0</b>spreadsheets</span><span><b>24×7</b>auto reminders</span><span><b>Your number</b>your data</span></div>
+</div>
+<div class="hero-media">
+<img class="hero-img" src="/images/hero-reformer.jpg" alt="Pilates reformer class in a bright studio">
+<div class="float-card fc2"><span class="dot"></span><b style="display:inline">New booking</b><br>Priya · Mat Pilates, tomorrow 5 PM</div>
+<div class="float-card fc1"><b>Credits left: 7 of 8</b>Plan A · renews 25 Jan</div>
+</div>
+</div></div>
+
+<section id="features"><div class="wrap">
+<span class="kicker">Why studios switch</span><h2>Everything a class studio needs,<br>nothing it doesn't.</h2>
+<p class="sub">Built from a real Pilates studio's daily workflow — bookings, credits, carryforward, walk-ins, demo classes and teacher alerts included.</p>
+<div class="grid g4" style="margin-top:34px">
+<div class="card"><div class="icon">💬</div><h3>Conversational booking</h3><p>“book tomorrow 5pm” just works — with tap buttons, seat checks, cancellations and waitlists handled automatically.</p></div>
+<div class="card"><div class="icon">🎟️</div><h3>Credits & plans</h3><p>8 / 12 / 20-class plans, carryforward limits, demo classes and renewals — deducted and refunded correctly, every time.</p></div>
+<div class="card"><div class="icon">🔔</div><h3>Reminders & alerts</h3><p>Students get evening + 2-hour reminders. You get a 1-hour class summary with names — no empty-class noise.</p></div>
+<div class="card"><div class="icon">🛡️</div><h3>Subscription gate</h3><p>Payment reminders, a fair grace period, polite auto-pause if unpaid, and instant resume on payment.</p></div>
+</div>
+<div class="gallery">
+<figure><img src="/images/hero-reformer.jpg" alt="Reformer Pilates session"><figcaption>Reformer & mat classes</figcaption></figure>
+<figure><img src="/images/mat-class.jpg" alt="Pilates instructor guiding a student"><figcaption>Small groups, max seats enforced</figcaption></figure>
+<figure><img src="/images/reformer-close.jpg" alt="Close-up of reformer Pilates exercise"><figcaption>Private & demo sessions</figcaption></figure>
+</div>
+</div></section>
+
+<section class="demo-band" id="demo"><div class="wrap">
+<span class="kicker">Live demo</span><h2>Try it like a student.<br>Watch the console update.</h2>
+<p class="sub">Tap a suggestion or type naturally — “show classes”, “book tomorrow 5pm”, “credits”, “my bookings”, “cancel”. This demo runs against the same API as the studio console below.</p>
+<div class="demo-grid">
+<div class="phone"><div class="screen">
+<div class="wa-head"><span class="avatar">N</span><div><b>Pilates With Neelam</b><small>online · replies instantly</small></div></div>
+<div class="chat" id="chat"></div>
+<div class="chips">
+<button class="chip" onclick="sendChat('hi')">👋 Hi</button>
+<button class="chip" onclick="sendChat('show classes')">Show classes</button>
+<button class="chip" onclick="sendChat('book tomorrow 5pm')">Book tomorrow 5pm</button>
+<button class="chip" onclick="sendChat('credits')">Credits left</button>
+<button class="chip" onclick="sendChat('my bookings')">My bookings</button>
+</div>
+<form class="composer" onsubmit="return composerSend(event)"><input id="composerInput" placeholder="Message" autocomplete="off"><button class="send" aria-label="Send">➤</button></form>
+</div></div>
+<div>
+<div class="mini-console">
+<div class="mini-head"><b>Studio console · Today</b><span class="live">● LIVE</span></div>
+<div class="kpis" id="demoKpis"></div>
+<div id="demoClasses"></div>
+</div>
+<p class="note">Demo data only. In production each studio connects its own WhatsApp Business number, timezone, timetable and plans — students only ever see their own bookings and credits.</p>
+<a class="btn btn-teal" href="#console">Open the full studio console ↓</a>
+</div>
+</div>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+<span class="kicker">Pricing</span><h2>Simple pricing, in your currency.</h2>
+<p class="sub">14-day free trial on every plan. Meta WhatsApp message charges are billed by Meta to your own account — typically a few paise per utility message in India.</p>
+<div class="toggle" role="tablist"><button id="curInr" class="on" onclick="setCurrency('inr')">🇮🇳 India ₹</button><button id="curUsd" onclick="setCurrency('usd')">🌍 Other countries $</button></div>
+<div class="grid g3" id="priceGrid"></div>
+<p class="note">Annual billing: 2 months free. Cancel anytime — export all your students, bookings and payments before you go. Your WhatsApp number and data always remain yours.</p>
+</div></section>
+
+<section class="setup-band" id="setup"><div class="wrap">
+<span class="kicker">Self-serve setup</span><h2>Live in about 10 minutes.<br>No dependency on us.</h2>
+<p class="sub">A guided wizard with a screen for every step — simple enough for a first-time studio owner, with validation and a test booking before you go live.</p>
+<div class="steps" id="setupSteps"></div>
+</div></section>
+
+<section id="trial"><div class="wrap lead-grid">
+<div><span class="kicker">Start free</span><h2>Your first WhatsApp booking could be tomorrow.</h2>
+<p class="sub">Tell us about your studio and we'll set up your 14-day trial workspace with demo data, your timetable and plans — then connect your WhatsApp number when you're ready.</p>
+<div class="grid" style="margin-top:24px;gap:12px">
+<div class="card" style="padding:16px 20px"><b>✓ No card required</b> &nbsp;<span style="color:var(--muted)">for the trial</span></div>
+<div class="card" style="padding:16px 20px"><b>✓ Your own WhatsApp number</b> &nbsp;<span style="color:var(--muted)">— never shared with other studios</span></div>
+<div class="card" style="padding:16px 20px"><b>✓ Privacy-first</b> &nbsp;<span style="color:var(--muted)">— no health notes on WhatsApp, export anytime</span></div>
+</div></div>
+<div class="card" style="padding:30px">
+<h3 style="margin-top:0;font-size:20px">Book your free trial</h3>
+<form onsubmit="lead(event)">
+<div class="field"><label>Studio name</label><input name="name" placeholder="e.g. Sunrise Pilates Studio" required></div>
+<div class="form-row">
+<div class="field"><label>Your WhatsApp number</label><input name="phone" placeholder="+91 …" required></div>
+<div class="field"><label>City</label><input name="city" placeholder="City"></div>
+</div>
+<div class="form-row">
+<div class="field"><label>Studio type</label><select name="type"><option>Pilates</option><option>Yoga</option><option>Fitness / Gym</option><option>Dance</option><option>Other classes</option></select></div>
+<div class="field"><label>Plan</label><select name="plan"><option>Starter</option><option selected>Growth</option><option>Pro</option></select></div>
+</div>
+<button class="btn btn-primary" style="width:100%">Request my 14-day trial →</button>
+<div class="success" id="leadOut"></div>
+</form></div>
+</div></section>
+
+<section class="console-band" id="console"><div class="wrap">
+<span class="kicker">Studio console</span><h2>One calm screen for the whole studio.</h2>
+<p class="sub">Schedule, students, bookings, payments, messages and settings — backed by Postgres transactions, so seats and credits can never double-book. Try adding a student or booking below.</p>
+<div class="console-shell">
+<div class="console-top"><div><h3 id="consoleTitle">Pilates With Neelam · Demo studio</h3><p id="consoleMeta">Asia/Kolkata · Growth plan · Trial</p></div><span class="pill green" id="dbPill">● Checking…</span></div>
+<div class="tabs" id="tabs"></div>
+<div class="panel" id="panel"><div class="empty">Loading console…</div></div>
+</div>
+</div></section>
+
+<footer><div class="wrap foot">
+<div><a href="#top">💬 ClassBookingOnChat</a><p style="max-width:380px">WhatsApp booking for Pilates, yoga & fitness studios. Students book in chat; teachers manage everything in one console.</p></div>
+<div><p><a href="#demo">Live demo</a><br><a href="#pricing">Pricing</a><br><a href="#setup">Setup guide</a><br><a href="#console">Studio console</a></p></div>
+<div><p>Privacy-first · Export anytime<br>Your number, your data<br>© 2026 ClassBookingOnChat</p></div>
+</div></footer>
+<div class="toast" id="toast"></div>
+
 <script>
-const screens=['overview','classes','students','bookings','payments','messages','settings'];
-function showConsole(e){if(e)e.preventDefault();document.getElementById('console').style.display='block';document.getElementById('console').scrollIntoView();renderTabs('overview');load('overview')}
-function renderTabs(on){tabs.innerHTML=screens.map(s=>`<button class="${s==on?'on':''}" onclick="renderTabs('${s}');load('${s}')">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}
-async function load(s){const r=await fetch('/api/'+s);const d=await r.json();panel.innerHTML='<pre>'+JSON.stringify(d,null,2)+'</pre>'}
-async function lead(e){e.preventDefault();const f=new FormData(e.target);const r=await fetch('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(f))});const d=await r.json();leadOut.textContent='✅ Trial booked. Reference '+d.ref}
-</script></body></html>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const fmtDate=v=>{if(!v)return'—';const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true})};
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3400)}
+async function api(path,opts){const r=await fetch(path,opts);let d=null;try{d=await r.json()}catch(e){}if(!r.ok)throw new Error((d&&d.error)||('Request failed '+r.status));return d}
+
+/* ---------- Pricing ---------- */
+const PLANS=[
+{name:'Starter',inr:499,usd:29,tag:'For solo teachers getting started',features:['1 teacher, up to 50 students','WhatsApp booking + credits','Demo class & registration flow','Teacher class alerts']},
+{name:'Growth',inr:999,usd:59,tag:'For busy studios that live on reminders',pop:true,features:['Up to 200 students','Student reminders (evening + 2h)','Walk-ins, waitlist & carryforward','Payments & renewal tracking','Reports dashboard']},
+{name:'Pro',inr:1999,usd:99,tag:'For multi-teacher & growing studios',features:['Unlimited students, multi-teacher','Multiple locations','Priority support','Custom templates & branding','API & exports']}];
+let currency='inr';
+function setCurrency(c){currency=c;$('curInr').classList.toggle('on',c==='inr');$('curUsd').classList.toggle('on',c==='usd');renderPricing()}
+function renderPricing(){$('priceGrid').innerHTML=PLANS.map(p=>`<div class="card price-card ${p.pop?'pop':''}">${p.pop?'<span class="badge">Most popular</span>':''}<h3>${p.name}</h3><p>${p.tag}</p><div class="price">${currency==='inr'?'₹'+p.inr.toLocaleString('en-IN'):'$'+p.usd}<span>/month</span></div><p>${currency==='inr'?'Billed in INR via UPI / cards':'Billed in USD via cards'}</p><ul>${p.features.map(f=>`<li>${f}</li>`).join('')}</ul><a class="btn ${p.pop?'btn-primary':'btn-ghost'}" style="width:100%" href="#trial">Start 14-day free trial</a></div>`).join('')}
+renderPricing();
+
+/* ---------- Setup screenshots (illustrated screens) ---------- */
+const SETUP=[
+{t:'Create your studio',d:'Name, country, timezone and language — sensible defaults pre-filled.',ui:'<div class="mock-line teal"></div><div class="mock-line"></div><div class="mock-line short"></div><span class="mock-btn">Continue →</span>'},
+{t:'Connect WhatsApp',d:'Meta Embedded Signup: log in, pick your business, verify your number with OTP. Webhook connects automatically.',ui:'<div class="mock-chat white">Meta · Choose WhatsApp number</div><div class="mock-chat">✓ Number verified</div><span class="mock-btn">Connect</span>'},
+{t:'Add timetable & plans',d:'Class slots, capacity, Plan A/B/C pricing, cancellation and carryforward rules.',ui:'<div class="mock-line"></div><div class="mock-line teal"></div><div class="mock-line short"></div><span class="mock-btn">Save timetable</span>'},
+{t:'Send a test “hi”',d:'Message your studio number and book a test class exactly like a student would.',ui:'<div class="mock-chat white">hi</div><div class="mock-chat">Hi Priya! 👋 Book a class · My bookings · Credits left</div>'},
+{t:'Check your console',d:'See the booking, credits and teacher alert appear instantly in your dashboard.',ui:'<div class="mock-line teal"></div><div class="mock-line"></div><div class="mock-chat">🔔 5 PM Mat Pilates · 4 attending</div>'},
+{t:'Go live & share',d:'Share your booking number on Instagram, Google and your studio door. Billing autopilot handles renewals.',ui:'<div class="mock-chat white">Book on WhatsApp →</div><div class="mock-line short"></div><span class="mock-btn">Share link</span>'}];
+$('setupSteps').innerHTML=SETUP.map((s,i)=>`<div class="shot"><div class="shot-ui"><div class="bar-top"><i></i><i></i><i></i></div>${s.ui}</div><div class="shot-body"><span class="step-no">${i+1}</span><h3>${s.t}</h3><p>${s.d}</p></div></div>`).join('');
+
+/* ---------- Demo chat ---------- */
+let demoCredits=7,demoBookings=[];
+function bubble(text,who){const d=document.createElement('div');d.className='bubble '+who;d.innerHTML=esc(text)+`<span class="time">${new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}${who==='out'?' ✓✓':''}</span>`;$('chat').appendChild(d);$('chat').scrollTop=$('chat').scrollHeight;return d}
+function botReply(text){const t=bubble('typing…','in');setTimeout(()=>{t.innerHTML=esc(text)+`<span class="time">${new Date().toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}</span>`;$('chat').scrollTop=$('chat').scrollHeight},550)}
+async function classLines(){try{const cs=await api('/api/classes');if(cs.length)return cs.slice(0,4).map(c=>`• ${c.title} — ${fmtDate(c.starts_at)} (${Math.max(0,(c.capacity||6)-(c.booked||0))} seats left)`).join('\n')}catch(e){}return'• Mat Pilates — tomorrow 5:00 PM (4 seats left)\n• Reformer — tomorrow 7:00 PM (5 seats left)'}
+async function sendChat(raw){const text=(raw||'').trim();if(!text)return;bubble(text,'out');const q=text.toLowerCase();
+if(/^(hi|hello|hey|menu|help)/.test(q))return botReply('Hi Priya! 👋 Welcome to Pilates With Neelam.\n\nTap below or just type naturally:\n• “show classes”\n• “book tomorrow 5pm”\n• “credits”');
+if(q.includes('class')||q.includes('slot')||q.includes('show'))return botReply('Here are the next classes:\n'+await classLines()+'\n\nReply “book tomorrow 5pm” to grab a seat.');
+if(q.includes('credit')||q.includes('balance')||q.includes('left'))return botReply(`You have ${demoCredits} credits left on Plan A (8 classes/month).\nCarryforward up to 3 unused credits to next month.`);
+if(q.includes('my booking')||q.includes('upcoming'))return botReply(demoBookings.length?'Your upcoming bookings:\n'+demoBookings.map(b=>'• '+b).join('\n'):'No upcoming bookings yet. Reply “show classes” to book your next class.');
+if(q.includes('cancel')){if(demoBookings.length){const b=demoBookings.pop();demoCredits++;refreshDemo();return botReply(`Cancelled ${b}. Your credit is refunded — ${demoCredits} credits left.`)}return botReply('You have no booking to cancel right now.')}
+if(q.includes('book')){if(demoCredits<=0)return botReply('You are out of credits. Reply “renew” and we will send a payment link.');
+demoCredits--;const label='Mat Pilates — tomorrow 5:00–6:00 PM';demoBookings.push(label);refreshDemo();
+try{const cs=await api('/api/classes');if(cs[0])await api('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({student:'Priya Sharma',class_id:cs[0].id,class_title:cs[0].title})})}catch(e){}
+return botReply(`✅ Booked! ${label}.\nCredits left: ${demoCredits}.\nWe will remind you tomorrow evening and 2 hours before class.`)}
+if(q.includes('renew')||q.includes('pay'))return botReply('Renew Plan A (8 classes) for ₹3,000 — payment link will appear here once Razorpay is connected. Your credits activate instantly on payment.');
+if(q.includes('demo')||q.includes('trial'))return botReply('Your first demo class is free 🎉\n'+await classLines()+'\nReply “book tomorrow 5pm” to reserve your demo seat.');
+return botReply('I can help with bookings 😊 Try “show classes”, “book tomorrow 5pm”, “credits” or “my bookings”. Or tap Call Neelam to talk to your teacher.')}
+function composerSend(e){e.preventDefault();const v=$('composerInput').value;$('composerInput').value='';sendChat(v);return false}
+bubble('Hi Priya! 👋 Welcome to Pilates With Neelam. Reply “show classes” or tap a button below to book.','in');
+
+async function refreshDemo(){try{const[o,cs]=await Promise.all([api('/api/overview'),api('/api/classes')]);
+$('demoKpis').innerHTML=[['Students',o.students],['Classes',o.classes],['Bookings',o.bookings],['Revenue',inr(o.revenue)]].map(([k,v])=>`<div class="kpi"><small>${k}</small><b>${v}</b></div>`).join('');
+$('demoClasses').innerHTML=(cs.length?cs:[{title:'Mat Pilates',starts_at:Date.now()+864e5,capacity:6,booked:2}]).slice(0,4).map(c=>{const cap=c.capacity||6,bk=c.booked||0;return`<div class="class-row"><div><b>${esc(c.title)}</b><br><span style="color:var(--muted)">${fmtDate(c.starts_at)}</span><div class="bar"><i style="width:${Math.min(100,bk/cap*100)}%"></i></div></div><span class="seats">${bk}/${cap} booked</span></div>`}).join('');
+}catch(e){$('demoKpis').innerHTML='<div class="kpi"><small>Status</small><b>Demo</b></div>'}}
+refreshDemo();
+
+/* ---------- Lead form ---------- */
+async function lead(e){e.preventDefault();const f=new FormData(e.target);const btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='Booking your trial…';
+try{const d=await api('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(f))});
+const out=$('leadOut');out.style.display='block';out.textContent=`✅ Trial booked! Reference ${d.ref}. We will WhatsApp ${f.get('phone')} with your setup link.`;toast('Trial booked · '+d.ref);e.target.reset()}
+catch(err){toast('Could not book trial — please retry')}finally{btn.disabled=false;btn.textContent='Request my 14-day trial →'}}
+
+/* ---------- Studio console ---------- */
+const SCREENS=[['overview','Overview'],['classes','Schedule'],['students','Students'],['bookings','Bookings'],['payments','Payments'],['messages','Messages'],['settings','Settings']];
+let current='overview';
+function renderTabs(){$('tabs').innerHTML=SCREENS.map(([id,label])=>`<button class="${id===current?'on':''}" onclick="loadScreen('${id}')">${label}</button>`).join('')}
+const pill=s=>{const v=String(s||'').toLowerCase();const cls=/paid|active|booked|trial|scheduled/.test(v)?'green':/pending|due|wait/.test(v)?'amber':/cancel|paused/.test(v)?'gray':'teal';return`<span class="pill ${cls}">${esc(s||'—')}</span>`};
+const initials=n=>String(n||'?').split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+function table(cols,rows){if(!rows.length)return'<div class="empty">Nothing here yet.</div>';return`<div class="table-wrap"><table><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`}
+async function loadScreen(id){current=id;renderTabs();$('panel').innerHTML='<div class="empty">Loading…</div>';
+try{
+if(id==='overview'){const o=await api('/api/overview');const s=o.studio||{};
+$('consoleTitle').textContent=(s.name||'Demo studio');$('consoleMeta').textContent=`${s.timezone||'Asia/Kolkata'} · ${s.plan||'growth'} plan · ${s.status||'trial'}${s.trial_ends?' · trial ends '+fmtDate(s.trial_ends):''}`;
+$('panel').innerHTML=`<div class="panel-head"><h4>Overview</h4><button class="btn btn-teal btn-small" onclick="loadScreen('overview')">↻ Refresh</button></div>
+<div class="stat-grid">
+<div class="stat"><small>Active students</small><b>${o.students}</b><p>Across all plans</p></div>
+<div class="stat"><small>Upcoming classes</small><b>${o.classes}</b><p>Seats enforced in Postgres</p></div>
+<div class="stat"><small>Bookings</small><b>${o.bookings}</b><p>Booked via WhatsApp & console</p></div>
+<div class="stat"><small>Revenue collected</small><b>${inr(o.revenue)}</b><p>UPI, cards & cash recorded</p></div>
+</div><p class="note">Teacher alert goes out 1 hour before each class with attending names. Students are reminded the previous evening and 2 hours before.</p>`;return}
+if(id==='classes'){const rows=await api('/api/classes');
+$('panel').innerHTML=`<div class="panel-head"><h4>Schedule</h4><span class="pill teal">${rows.length} classes</span></div>`+table(['Class','Starts','Capacity','Booked','Seats left','Status'],rows.map(c=>`<tr><td><b>${esc(c.title)}</b></td><td>${fmtDate(c.starts_at)}</td><td>${c.capacity||6}</td><td>${c.booked||0}</td><td><b>${Math.max(0,(c.capacity||6)-(c.booked||0))}</b></td><td>${pill(c.status||'scheduled')}</td></tr>`));return}
+if(id==='students'){const rows=await api('/api/students');
+$('panel').innerHTML=`<div class="panel-head"><h4>Students</h4><span class="pill teal">${rows.length} students</span></div>
+<form class="inline-form" onsubmit="return addStudent(event)">
+<div><label>Full name</label><input name="name" placeholder="e.g. Ananya Verma" required></div>
+<div><label>WhatsApp number</label><input name="phone" placeholder="+91 …" required></div>
+<div><label>Plan</label><select name="plan"><option>Plan A</option><option>Plan B</option><option>Plan C</option></select></div>
+<button class="btn btn-teal">+ Add student</button></form>`+
+table(['Student','WhatsApp','Plan','Credits','Status'],rows.map(s=>`<tr><td><span class="avatar-sm">${initials(s.name)}</span><b>${esc(s.name)}</b></td><td>${esc(s.phone)}</td><td>${esc(s.plan||'—')}</td><td><b>${s.credits??'—'}</b></td><td>${pill(s.status||'active')}</td></tr>`));return}
+if(id==='bookings'){const[rows,cs]=await Promise.all([api('/api/bookings'),api('/api/classes')]);
+$('panel').innerHTML=`<div class="panel-head"><h4>Bookings</h4><span class="pill teal">${rows.length} bookings</span></div>
+<form class="inline-form" onsubmit="return addBooking(event)">
+<div><label>Student name</label><input name="student" placeholder="Student name" required></div>
+<div><label>Class</label><select name="class_id">${cs.map(c=>`<option value="${c.id}">${esc(c.title)} · ${fmtDate(c.starts_at)} (${Math.max(0,(c.capacity||6)-(c.booked||0))} seats)</option>`).join('')}</select></div>
+<button class="btn btn-teal">Book seat</button></form>`+
+table(['Student','Class','Status','Booked on'],rows.map(b=>`<tr><td><span class="avatar-sm">${initials(b.student||b.student_id)}</span><b>${esc(b.student||('Student #'+b.student_id))}</b></td><td>${esc(b.class_title||('Class #'+b.class_id))}</td><td>${pill(b.status||'booked')}</td><td>${fmtDate(b.created_at)}</td></tr>`));return}
+if(id==='payments'){const rows=await api('/api/payments');const total=rows.reduce((a,p)=>a+Number(p.amount||0),0);
+$('panel').innerHTML=`<div class="panel-head"><h4>Plans & payments</h4><span class="pill green">Collected ${inr(total)}</span></div>`+
+table(['Student','Amount','Method','Status','Date'],rows.map(p=>`<tr><td><b>${esc(p.student||('Student #'+p.student_id))}</b></td><td><b>${inr(p.amount)}</b></td><td>${esc(p.method||'—')}</td><td>${pill(p.status||'paid')}</td><td>${fmtDate(p.created_at)}</td></tr>`))+
+`<p class="note">Razorpay subscriptions (UPI autopay + cards) plug in here — reminders at 7/3/1 days, 5-day grace, auto-pause and instant resume on payment.</p>`;return}
+if(id==='messages'){const rows=await api('/api/messages');
+$('panel').innerHTML=`<div class="panel-head"><h4>WhatsApp messages</h4><span class="pill teal">${rows.length} messages</span></div>`+
+table(['Direction','Message','Time'],rows.map(m=>`<tr><td>${m.direction==='out'?pill('sent'):pill('received')}</td><td>${esc(String(m.body||'').slice(0,140))}</td><td>${fmtDate(m.created_at)}</td></tr>`));return}
+if(id==='settings'){const s=await api('/api/settings');
+$('panel').innerHTML=`<div class="panel-head"><h4>Studio settings</h4><span class="pill teal">Teacher-editable</span></div>
+<div class="settings-grid">
+<div class="card"><h3>Demo class price</h3><p>${Number(s.demo_price||0)===0?'Free demo':'₹'+s.demo_price} · duplicate demos blocked</p></div>
+<div class="card"><h3>Cancellation cutoff</h3><p>${s.cancel_cutoff_hours??1} hour before class for credit refund</p></div>
+<div class="card"><h3>Carryforward</h3><p>Up to ${s.carryforward_max??3} unused credits carry to next month</p></div>
+<div class="card"><h3>Reminders</h3><p>Student: previous evening 7 PM + 2h before · Teacher: 1h before</p></div>
+<div class="card"><h3>Class capacity</h3><p>Max 6 per class · Plan A/B Mon/Wed/Fri · Plan C Mon–Fri</p></div>
+<div class="card"><h3>Data & privacy</h3><p>Postgres source of truth · export anytime · no health notes on WhatsApp</p></div>
+</div>`;return}
+}catch(err){$('panel').innerHTML=`<div class="empty">Could not load ${esc(id)} — ${esc(err.message)}. <button class="btn btn-ghost btn-small" onclick="loadScreen('${id}')">Retry</button></div>`}}
+async function addStudent(e){e.preventDefault();const f=new FormData(e.target);
+try{await api('/api/students',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(f))});toast('Student added ✓');loadScreen('students');refreshDemo()}catch(err){toast(err.message)}return false}
+async function addBooking(e){e.preventDefault();const f=new FormData(e.target);const data=Object.fromEntries(f);data.class_id=Number(data.class_id);
+try{await api('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toast('Seat booked ✓');loadScreen('bookings');refreshDemo()}catch(err){toast(err.message==='Class full'?'That class is full — waitlist offered on WhatsApp':err.message)}return false}
+renderTabs();loadScreen('overview');
+api('/api/health').then(h=>{$('dbPill').textContent=h.db==='postgres'?'● Postgres live':'● Demo mode';$('dbPill').className='pill '+(h.db==='postgres'?'green':'amber')}).catch(()=>{$('dbPill').textContent='● Offline';$('dbPill').className='pill gray'});
+</script>
+</body></html>
