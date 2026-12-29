@@ -284,7 +284,7 @@ body.app-mode .app-bar{display:block}
 <div class="hero-media">
 <video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="metadata" poster="/video/poster.jpg" aria-label="67-second demo: WhatsApp class booking, setup, reminders and studio console">
 <source src="/video/demo.mp4" type="video/mp4">
-<track kind="captions" src="/video/demo.vtt" srclang="en" label="English" default>
+
 </video>
 <button class="hero-sound" id="heroSound" type="button" aria-pressed="false">🔇 Tap for sound</button>
 </div>
@@ -980,7 +980,7 @@ async function boot(){
   const canAutoplay=!reduced&&!saveData&&!APP_MODE&&!AUTH_MODE;
   let userPaused=false,autoPaused=false;
   function label(){btn.textContent=v.muted?'🔇 Tap for sound':'🔊 Sound on';btn.setAttribute('aria-pressed',String(!v.muted))}
-  if(v.textTracks&&v.textTracks[0])v.textTracks[0].mode='showing';
+  if(v.textTracks&&v.textTracks[0])v.;
   if(!canAutoplay){v.removeAttribute('autoplay');v.preload='none';v.pause();btn.textContent='▶ Play with sound'}
   else{v.muted=true;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}
   btn.addEventListener('click',()=>{
