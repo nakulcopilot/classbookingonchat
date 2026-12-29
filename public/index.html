@@ -138,6 +138,32 @@ details summary::-webkit-details-marker{display:none}details summary:after{conte
 .day-classes{padding:4px 12px 12px;display:grid;gap:10px}.class-card{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1px solid #eef2f2;border-radius:14px;padding:13px 14px}.class-card h5{margin:0 0 3px;font-size:15px}.class-card p{margin:2px 0;color:var(--muted);font-size:13px}.attendees{font-size:13px}.seatbar{height:7px;background:#e2e8f0;border-radius:99px;overflow:hidden;width:150px;margin-top:7px}.seatbar i{display:block;height:100%;background:var(--teal)}
 .msg-list{display:grid;gap:12px}.msg-thread{border:1px solid var(--line);border-radius:16px;padding:14px}.msg-thread h5{margin:0 0 10px}.wa{display:flex;flex-direction:column;gap:7px}.wa-b{max-width:78%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.45}.wa-b.in{align-self:flex-start;background:#f1f5f9;border-bottom-left-radius:4px}.wa-b.out{align-self:flex-end;background:#dcf8c6;border-bottom-right-radius:4px}.wa-b small{display:block;color:#64748b;font-size:11px;margin-top:3px;text-align:right}
 .settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.setting-card{position:relative;cursor:pointer;transition:.2s;padding-right:64px}
+.setting-card:hover{border-color:#99f6e4;box-shadow:0 14px 38px rgba(15,118,110,.14);transform:translateY(-2px)}
+.setting-card .edit-hint{display:block;margin-top:12px;font-size:12.5px;font-weight:800;color:var(--teal)}
+.gear-btn{position:absolute;top:16px;right:16px;width:38px;height:38px;border-radius:50%;border:1px solid #99f6e4;background:#f0fdf9;color:var(--teal2);font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:.25s}
+.gear-btn:hover{background:var(--teal);color:#fff;transform:rotate(40deg)}
+.gear-btn:focus-visible,.tabs button:focus-visible{outline:3px solid rgba(20,184,166,.45);outline-offset:2px}
+.settings-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.modal-backdrop{position:fixed;inset:0;background:rgba(8,32,29,.55);backdrop-filter:blur(3px);z-index:120;display:grid;place-items:center;padding:18px}
+.modal-backdrop[hidden]{display:none}
+.modal{background:#fff;border-radius:24px;box-shadow:0 30px 80px rgba(0,0,0,.35);width:min(560px,100%);max-height:92vh;overflow-y:auto;padding:28px;animation:fadein .2s}
+.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:6px}
+.modal-head h3{margin:0;font-size:21px}
+.modal .modal-sub{color:var(--muted);font-size:14px;margin:0 0 18px}
+.modal-close{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;font-size:17px;cursor:pointer;color:var(--muted)}
+.modal-close:hover{background:#fef2f2;color:#991b1b}
+.modal .field{margin-bottom:16px}
+.modal-actions{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:22px}
+.modal-actions .right{display:flex;gap:10px;flex-wrap:wrap}
+.switch-row{display:flex;justify-content:space-between;align-items:center;gap:16px;border:1.5px solid #cbd5e1;border-radius:14px;padding:14px 16px;cursor:pointer}
+.switch-row b{font-size:14.5px}.switch-row small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
+.switch-row input{width:22px;height:22px;flex:none;accent-color:var(--teal);cursor:pointer}
+.day-pick{display:flex;gap:7px;flex-wrap:wrap}
+.day-pick label{display:inline-flex;align-items:center;gap:6px;border:1.5px solid #cbd5e1;border-radius:999px;padding:8px 13px;cursor:pointer;font-weight:700;font-size:13.5px;margin:0}
+.day-pick label:has(input:checked){background:var(--mint);border-color:var(--teal);color:var(--teal2)}
+.day-pick input{width:auto;accent-color:var(--teal)}
+.settings-note{background:#f0fdf9;border:1px solid #99f6e4;color:var(--teal2);border-radius:14px;padding:12px 15px;font-size:13.5px;font-weight:700;margin-bottom:16px}
 .toast{position:fixed;right:20px;bottom:20px;background:#10201d;color:#fff;padding:14px 18px;border-radius:14px;box-shadow:var(--shadow);font-weight:700;opacity:0;pointer-events:none;transform:translateY(8px);transition:.25s;z-index:99;max-width:min(360px,90vw)}
 .toast.show{opacity:1;transform:none}
 footer{background:#0b2421;color:#b9d8d2;padding:52px 0 34px}
@@ -420,6 +446,18 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 <div><p><a href="#demo">Live demo</a><br><a href="#pricing">Pricing</a><br><a href="#setup">Setup guide</a><br><a href="#console">Studio console</a></p></div>
 <div><p>Privacy-first · Export anytime<br>Your number, your data<br>© 2026 ClassBookingOnChat</p></div>
 </div></footer>
+<div class="modal-backdrop" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" onclick="if(event.target===this)closeSettingsEditor()">
+<div class="modal">
+<div class="modal-head"><h3 id="settingsModalTitle">⚙ Edit setting</h3><button type="button" class="modal-close" aria-label="Close" onclick="closeSettingsEditor()">✕</button></div>
+<p class="modal-sub" id="settingsModalSub"></p>
+<form id="settingsForm" onsubmit="return saveSettingsEditor(event)">
+<div id="settingsFields"></div>
+<div class="modal-actions">
+<button type="button" class="btn btn-ghost btn-small" onclick="resetDemoSettings()">↺ Reset demo</button>
+<span class="right"><button type="button" class="btn btn-ghost btn-small" onclick="closeSettingsEditor()">Cancel</button>
+<button type="submit" class="btn btn-teal btn-small" id="settingsSaveBtn">Save changes ✓</button></span>
+</div></form>
+</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -489,7 +527,7 @@ toast('Opening setup wizard…');document.getElementById('setup').scrollIntoView
 catch(err){toast('Could not start setup — please retry')}finally{btn.disabled=false;btn.textContent='Create my trial & open setup →'}}
 
 /* ---------- Studio console ---------- */
-const SCREENS=[['overview','Overview'],['classes','Schedule'],['students','Students'],['bookings','Bookings'],['payments','Payments'],['messages','Messages'],['settings','Settings']];
+const SCREENS=[['overview','Overview'],['classes','Schedule'],['students','Students'],['bookings','Bookings'],['payments','Payments'],['messages','Messages'],['settings','⚙ Settings']];
 let current='overview';
 function renderTabs(){$('tabs').innerHTML=SCREENS.map(([id,label])=>`<button class="${id===current?'on':''}" onclick="loadScreen('${id}')">${label}</button>`).join('')}
 const pill=s=>{const v=String(s||'').toLowerCase();const cls=/paid|active|booked|trial|scheduled/.test(v)?'green':/pending|due|wait/.test(v)?'amber':/cancel|paused/.test(v)?'gray':'teal';return`<span class="pill ${cls}">${esc(s||'—')}</span>`};
@@ -544,6 +582,129 @@ function renderSchedule(){
  document.querySelectorAll('.sched-tools button').forEach(b=>b.classList.toggle('on',b.dataset.range===schedRange));}
 function setSchedRange(r){schedRange=r;renderSchedule()}
 
+/* ---------- Editable studio settings (demo) ---------- */
+const SETTINGS_KEY='cboc_demo_settings_v1';
+const SETTINGS_DEFAULTS={demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,
+student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,
+class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true};
+let studioSettings={...SETTINGS_DEFAULTS};
+let editingSetting=null,settingsReturnFocus=null;
+const DAY_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const clampNum=(v,d,min,max)=>{const n=Number(v);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):d};
+function normDays(v,d){const a=(Array.isArray(v)?v:String(v||'').split(',')).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6);
+ const u=[...new Set(a)];return u.length?u.sort((x,y)=>((x+6)%7)-((y+6)%7)):[...d]}
+function normalizeSettings(raw={}){const r=(raw&&typeof raw==='object')?raw:{};
+ return{demo_price:clampNum(r.demo_price,0,0,100000),
+ demo_prevent_duplicates:r.demo_prevent_duplicates!==false&&r.demo_prevent_duplicates!=='false',
+ cancel_cutoff_hours:clampNum(r.cancel_cutoff_hours,1,0,72),
+ carryforward_max:Math.round(clampNum(r.carryforward_max,3,0,30)),
+ student_reminder_evening_time:/^\d{2}:\d{2}$/.test(r.student_reminder_evening_time||'')?r.student_reminder_evening_time:'19:00',
+ student_reminder_hours_before:clampNum(r.student_reminder_hours_before,2,0,24),
+ teacher_alert_hours_before:clampNum(r.teacher_alert_hours_before,1,0,24),
+ class_capacity:Math.round(clampNum(r.class_capacity??r.capacity,6,1,50)),
+ plan_ab_days:normDays(r.plan_ab_days,SETTINGS_DEFAULTS.plan_ab_days),
+ plan_c_days:normDays(r.plan_c_days,SETTINGS_DEFAULTS.plan_c_days),
+ allow_data_export:r.allow_data_export!==false&&r.allow_data_export!=='false'}}
+function localSettings(){try{const v=localStorage.getItem(SETTINGS_KEY);return v?JSON.parse(v):null}catch(e){return null}}
+function persistLocalSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(studioSettings))}catch(e){}}
+const fmtTime12=t=>{const[h,m]=String(t||'19:00').split(':').map(Number);if(!Number.isFinite(h))return'7:00 PM';
+ const ap=h>=12?'PM':'AM';return((h%12)||12)+':'+String(m||0).padStart(2,'0')+' '+ap};
+const fmtDays=a=>normDays(a,[]).map(d=>DAY_NAMES[d]).join('/')||'—';
+const fmtHours=n=>Number(n)===1?'1 hour':Number(n)+' hours';
+function settingCards(){const s=studioSettings;return[
+['demo','Demo class price',(Number(s.demo_price)===0?'Free demo':'₹'+Number(s.demo_price).toLocaleString('en-IN')+' per demo')+' · duplicate demos '+(s.demo_prevent_duplicates?'blocked':'allowed')],
+['cancellation','Cancellation cutoff',fmtHours(s.cancel_cutoff_hours)+' before class for credit refund'],
+['carryforward','Carryforward','Up to '+s.carryforward_max+' unused credit'+(s.carryforward_max===1?'':'s')+' carry to next month'],
+['reminders','Reminders','Student: previous evening '+fmtTime12(s.student_reminder_evening_time)+' + '+fmtHours(s.student_reminder_hours_before)+' before · Teacher: '+fmtHours(s.teacher_alert_hours_before)+' before'],
+['capacity','Class capacity & plan days','Max '+s.class_capacity+' per class · Plan A/B '+fmtDays(s.plan_ab_days)+' · Plan C '+fmtDays(s.plan_c_days)],
+['privacy','Data & privacy','Postgres source of truth · export '+(s.allow_data_export?'anytime':'disabled')+' · no health notes on WhatsApp']]}
+function renderSettings(){
+ $('panel').innerHTML=`<div class="panel-head"><h4>⚙ Studio settings</h4>
+ <span class="settings-actions"><span class="pill teal">Teacher-editable</span>
+ <button class="btn btn-ghost btn-small" onclick="openSettingsEditor('all')">⚙ Edit all</button>
+ <button class="btn btn-ghost btn-small" onclick="resetDemoSettings()">↺ Reset demo</button></span></div>
+ <div class="settings-note">👆 Try it — tap the ⚙ gear on any card to edit. Your changes save instantly in this demo, exactly like they will for your studio.</div>
+ <div class="settings-grid">${settingCards().map(([id,title,body])=>`
+ <div class="card setting-card" onclick="openSettingsEditor('${id}')">
+ <button type="button" class="gear-btn" aria-label="Edit ${esc(title)}" title="Edit ${esc(title)}" onclick="event.stopPropagation();openSettingsEditor('${id}')">⚙</button>
+ <h3>${esc(title)}</h3><p>${esc(body)}</p><span class="edit-hint">⚙ Tap to edit</span></div>`).join('')}
+ </div>`}
+const dayPick=(name,selected,label)=>`<div class="field"><label>${label}</label><div class="day-pick">${
+ [1,2,3,4,5,6,0].map(d=>`<label><input type="checkbox" name="${name}" value="${d}" ${selected.includes(d)?'checked':''}>${DAY_NAMES[d]}</label>`).join('')}</div></div>`;
+const switchField=(name,checked,title,sub)=>`<div class="field"><label class="switch-row"><span><b>${title}</b><small>${sub}</small></span>
+ <input type="checkbox" name="${name}" ${checked?'checked':''}></label></div>`;
+function settingsFields(group){const s=studioSettings;const F={
+demo:`<div class="field"><label>Demo class price (₹, 0 = free)</label>
+ <input name="demo_price" type="number" min="0" max="100000" step="1" value="${s.demo_price}" required>
+ <div class="hint">New students see this price when they tap “Demo class” on WhatsApp.</div></div>
+ ${switchField('demo_prevent_duplicates',s.demo_prevent_duplicates,'Block duplicate demos','One demo per WhatsApp number, so free seats are not misused.')}`,
+cancellation:`<div class="field"><label>Cancellation cutoff (hours before class)</label>
+ <input name="cancel_cutoff_hours" type="number" min="0" max="72" step="0.5" value="${s.cancel_cutoff_hours}" required>
+ <div class="hint">Cancel before this cutoff and the credit is refunded automatically.</div></div>`,
+carryforward:`<div class="field"><label>Max credits carried to next month</label>
+ <input name="carryforward_max" type="number" min="0" max="30" step="1" value="${s.carryforward_max}" required>
+ <div class="hint">Unused credits above this limit lapse at month-end.</div></div>`,
+reminders:`<div class="field"><label>Student reminder — previous evening at</label>
+ <input name="student_reminder_evening_time" type="time" value="${esc(s.student_reminder_evening_time)}" required></div>
+ <div class="form-row"><div class="field"><label>Student reminder (hours before)</label>
+ <input name="student_reminder_hours_before" type="number" min="0" max="24" step="0.5" value="${s.student_reminder_hours_before}" required></div>
+ <div class="field"><label>Teacher alert (hours before)</label>
+ <input name="teacher_alert_hours_before" type="number" min="0" max="24" step="0.5" value="${s.teacher_alert_hours_before}" required></div></div>
+ <div class="hint">Teacher alert includes attending names and seats left — empty classes stay silent.</div>`,
+capacity:`<div class="field"><label>Max students per class</label>
+ <input name="class_capacity" type="number" min="1" max="50" step="1" value="${s.class_capacity}" required></div>
+ ${dayPick('plan_ab_days',s.plan_ab_days,'Plan A / B class days')}
+ ${dayPick('plan_c_days',s.plan_c_days,'Plan C class days')}`,
+privacy:`${switchField('allow_data_export',s.allow_data_export,'Allow data export','Download students, bookings and payments anytime. Your data stays yours.')}
+ <p class="note" style="margin-top:0">Health notes are never sent on WhatsApp. Each studio sees only its own students.</p>`};
+ if(group==='all')return Object.values(F).join('<hr style="border:0;border-top:1px dashed #cbd5e1;margin:20px 0">');
+ return F[group]||F.demo}
+const SETTING_TITLES={demo:['Demo class','Price and duplicate-demo rule for new students.'],
+cancellation:['Cancellation cutoff','How late a student can cancel and still get the credit back.'],
+carryforward:['Carryforward','How many unused credits survive into next month.'],
+reminders:['Reminders & teacher alert','When students are reminded and when you get the class summary.'],
+capacity:['Capacity & plan days','Seats per class and which days each plan can book.'],
+privacy:['Data & privacy','Export and privacy controls for your studio.'],
+all:['All studio settings','Every rule in one place — save once, applies everywhere.']};
+function openSettingsEditor(group){editingSetting=group;settingsReturnFocus=document.activeElement;
+ const[title,sub]=SETTING_TITLES[group]||SETTING_TITLES.all;
+ $('settingsModalTitle').textContent='⚙ Edit — '+title;
+ $('settingsModalSub').textContent=sub;
+ $('settingsFields').innerHTML=settingsFields(group);
+ $('settingsModal').hidden=false;document.body.style.overflow='hidden';
+ const first=$('settingsFields').querySelector('input');if(first)first.focus()}
+function closeSettingsEditor(){$('settingsModal').hidden=true;document.body.style.overflow='';editingSetting=null;
+ if(settingsReturnFocus&&settingsReturnFocus.focus)settingsReturnFocus.focus()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('settingsModal').hidden)closeSettingsEditor()});
+async function syncSettings(){try{const saved=await api('/api/settings',{method:'PATCH',
+ headers:{'Content-Type':'application/json'},body:JSON.stringify(studioSettings)});
+ if(saved&&typeof saved==='object')studioSettings=normalizeSettings({...studioSettings,...saved});
+ persistLocalSettings();return true}catch(e){return false}}
+async function saveSettingsEditor(e){e.preventDefault();const f=new FormData(e.target);const next={...studioSettings};
+ const num=(k)=>{if(f.has(k))next[k]=Number(f.get(k))};
+ ['demo_price','cancel_cutoff_hours','carryforward_max','student_reminder_hours_before',
+  'teacher_alert_hours_before','class_capacity'].forEach(num);
+ if(f.has('student_reminder_evening_time'))next.student_reminder_evening_time=f.get('student_reminder_evening_time');
+ if(editingSetting==='demo'||editingSetting==='all')next.demo_prevent_duplicates=f.has('demo_prevent_duplicates');
+ if(editingSetting==='privacy'||editingSetting==='all')next.allow_data_export=f.has('allow_data_export');
+ if(editingSetting==='capacity'||editingSetting==='all'){
+  next.plan_ab_days=f.getAll('plan_ab_days').map(Number);
+  next.plan_c_days=f.getAll('plan_c_days').map(Number);
+  if(!next.plan_ab_days.length||!next.plan_c_days.length){toast('Pick at least one day for each plan');return false}}
+ studioSettings=normalizeSettings(next);persistLocalSettings();
+ closeSettingsEditor();if(current==='settings')renderSettings();
+ const btn=$('settingsSaveBtn');btn.disabled=true;
+ const synced=await syncSettings();btn.disabled=false;
+ if(current==='settings')renderSettings();
+ toast(synced?'⚙ Settings saved ✓':'⚙ Saved in this demo ✓ — applies to your studio after setup');
+ return false}
+async function resetDemoSettings(){studioSettings={...SETTINGS_DEFAULTS};
+ try{localStorage.removeItem(SETTINGS_KEY)}catch(e){}
+ persistLocalSettings();closeSettingsEditor();
+ if(current==='settings')renderSettings();
+ await syncSettings();if(current==='settings')renderSettings();
+ toast('↺ Demo settings reset to defaults ✓')}
+
 async function loadScreen(id){current=id;renderTabs();$('panel').innerHTML='<div class="empty">Loading…</div>';
 try{
 if(id==='overview'){let o=await api('/api/overview');const demoOv=(o.students||0)<4;if(demoOv)o={...o,students:48,classes:37,bookings:126,revenue:86400};const s=o.studio||{};
@@ -585,16 +746,9 @@ const threads=isDemo?DEMO_MESSAGES:[{name:'WhatsApp inbox',items:rows.map(m=>[m.
 $('panel').innerHTML=`<div class="panel-head"><h4>WhatsApp messages</h4><span class="pill teal">${threads.length} conversations</span></div>
 ${isDemo?demoBanner('Message preview — exactly how students chat with your studio.'):''}
 <div class="msg-list">${threads.map(t=>`<div class="msg-thread"><h5>💬 ${esc(t.name)}</h5><div class="wa">${t.items.map(([dir,body,mins])=>`<div class="wa-b ${dir}">${esc(body)}<small>${new Date(Date.now()+(mins||0)*6e4).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}${dir==='out'?' ✓✓':''}</small></div>`).join('')}</div></div>`).join('')}</div>`;return}
-if(id==='settings'){const s=await api('/api/settings');
-$('panel').innerHTML=`<div class="panel-head"><h4>Studio settings</h4><span class="pill teal">Teacher-editable</span></div>
-<div class="settings-grid">
-<div class="card"><h3>Demo class price</h3><p>${Number(s.demo_price||0)===0?'Free demo':'₹'+s.demo_price} · duplicate demos blocked</p></div>
-<div class="card"><h3>Cancellation cutoff</h3><p>${s.cancel_cutoff_hours??1} hour before class for credit refund</p></div>
-<div class="card"><h3>Carryforward</h3><p>Up to ${s.carryforward_max??3} unused credits carry to next month</p></div>
-<div class="card"><h3>Reminders</h3><p>Student: previous evening 7 PM + 2h before · Teacher: 1h before</p></div>
-<div class="card"><h3>Class capacity</h3><p>Max 6 per class · Plan A/B Mon/Wed/Fri · Plan C Mon–Fri</p></div>
-<div class="card"><h3>Data & privacy</h3><p>Postgres source of truth · export anytime · no health notes on WhatsApp</p></div>
-</div>`;return}
+if(id==='settings'){let apiSettings={};try{apiSettings=await api('/api/settings')}catch(e){}
+studioSettings=normalizeSettings({...SETTINGS_DEFAULTS,...(apiSettings||{}),...(localSettings()||{})});
+renderSettings();return}
 }catch(err){$('panel').innerHTML=`<div class="empty">Could not load ${esc(id)} — ${esc(err.message)}. <button class="btn btn-ghost btn-small" onclick="loadScreen('${id}')">Retry</button></div>`}}
 async function addStudent(e){e.preventDefault();const f=new FormData(e.target);
 try{await api('/api/students',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(f))});toast('Student added ✓');loadScreen('students');refreshDemo()}catch(err){toast(err.message)}return false}
