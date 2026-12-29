@@ -281,7 +281,13 @@ body.app-mode .app-bar{display:block}
 .ready-help.show{display:block}.ready-help b{color:#5eead4}
 .ready-empty{border:1.5px dashed #99f6e4;border-radius:16px;padding:22px;text-align:center;color:var(--muted);font-weight:700;margin-top:14px;background:#f0fdf9}
 @media(max-width:900px){.ready-grid{grid-template-columns:1fr}.ready-qs{border-right:0;border-bottom:1px solid var(--line)}.ready-shot{display:none}}
-</style></head><body>
+
+.skip{position:absolute;left:-9999px}.skip:focus{left:12px;top:12px;z-index:200;background:#fff;padding:10px 14px;border-radius:10px}
+:focus-visible{outline:3px solid #0f766e;outline-offset:2px}
+section[id]{scroll-margin-top:84px}
+.mobile-cta{display:none}
+@media(max-width:700px){.mobile-cta{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:80;gap:10px}.mobile-cta a{flex:1;text-align:center;padding:14px;border-radius:14px;font-weight:800;box-shadow:0 10px 30px rgba(0,0,0,.25)}.mobile-cta .primary{background:#f59e0b;color:#111}.mobile-cta .ghost{background:#fff;color:#0f766e}body{padding-bottom:76px}button,a.btn{min-height:44px}}
+</style></head><body><a class="skip" href="#top">Skip to content</a>
 <header><div class="wrap nav">
 <a class="logo" href="/"><span class="logo-mark">💬</span>ClassBookingOnChat</a>
 <nav class="links"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#pricing">Pricing</a><a href="#ready">Am I ready?</a><a href="#setup">Setup</a><a href="#console">Demo console</a><a href="#faq">Questions</a><span id="navAuth"><a href="/login">Log in</a> <a class="btn btn-teal btn-small" href="/signup">Sign up free</a></span></nav>
