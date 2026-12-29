@@ -137,10 +137,51 @@ footer{background:#0b2421;color:#b9d8d2;padding:52px 0 34px}
 footer a{color:#fff;text-decoration:none;font-weight:700}
 @media(max-width:960px){.hero-grid,.demo-grid,.lead-grid{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}.g3,.steps{grid-template-columns:1fr 1fr}.gallery{grid-template-columns:1fr 1fr}.fc1{left:10px}.fc2{right:10px}nav.links a:not(.btn){display:none}}
 @media(max-width:600px){section{padding:52px 0}.g4,.g3,.steps,.gallery,.form-row{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.price-card.pop{transform:none}.screen{height:520px}.hero-grid{padding:48px 0 60px}}
+
+/* ---------- Active setup wizard ---------- */
+.wizard{background:#fff;color:var(--ink);border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.28);padding:30px;margin-top:36px;text-align:left}
+.wizard h3{margin:0 0 4px;font-size:24px}.wizard .wiz-sub{color:var(--muted);margin:0 0 20px}
+.wiz-progress{height:8px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin:14px 0 18px}
+.wiz-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#2dd4bf);border-radius:99px;transition:width .35s}
+.wiz-steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.wiz-steps button{border:1.5px solid #cbd5e1;background:#fff;color:var(--muted);padding:9px 15px;border-radius:999px;font-weight:800;font-size:13px;cursor:pointer}
+.wiz-steps button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.wiz-steps button.done{background:var(--mint);border-color:#99f6e4;color:var(--teal2)}
+.wiz-pane{display:none}.wiz-pane.on{display:block;animation:fadein .25s}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.wiz-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.checks{display:flex;gap:9px;flex-wrap:wrap;margin:6px 0 4px}
+.checks label{display:inline-flex;align-items:center;gap:7px;border:1.5px solid #cbd5e1;border-radius:999px;padding:9px 14px;cursor:pointer;font-weight:700;font-size:14px;margin:0}
+.checks label:has(input:checked){background:var(--mint);border-color:var(--teal);color:var(--teal2)}
+.checks input{width:auto;accent-color:var(--teal)}
+.plan-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.plan-pick label{border:2px solid #e2e8f0;border-radius:18px;padding:18px;cursor:pointer;margin:0;display:block}
+.plan-pick label:has(input:checked){border-color:var(--teal);background:#f0fdf9;box-shadow:0 10px 26px rgba(20,184,166,.18)}
+.plan-pick input{width:auto;accent-color:var(--teal)}
+.plan-pick b{font-size:17px}.plan-pick .pp{font-size:26px;font-weight:900;display:block;margin:6px 0 2px}
+.plan-pick small{color:var(--muted);font-weight:600}
+.wiz-nav{display:flex;justify-content:space-between;gap:12px;margin-top:26px;flex-wrap:wrap}
+.wiz-err{display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:14px;padding:13px 16px;font-weight:700;margin-top:16px}
+.wiz-err.show{display:block}
+.field .hint{color:var(--muted);font-size:12.5px;font-weight:600;margin-top:5px}
+.field input.invalid,.field select.invalid{border-color:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.14)}
+.resume-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:20px}
+.resume-row .field{flex:1;min-width:200px;margin:0}
+.checklist{display:grid;gap:10px;margin:18px 0}
+.check-item{display:flex;gap:13px;align-items:flex-start;border:1px solid var(--line);border-radius:16px;padding:15px 17px;background:#fff}
+.check-item .ic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:#fef3c7;color:#92400e}
+.check-item.done .ic{background:#dcfce7;color:#166534}
+.check-item b{display:block}.check-item span{color:var(--muted);font-size:13.5px}
+.ref-box{background:#f0fdf9;border:1.5px dashed var(--teal);border-radius:16px;padding:18px;text-align:center}
+.ref-box b{font-size:26px;letter-spacing:.06em}
+.summary-box{background:#f8fafc;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:16px;font-size:14.5px}
+.summary-box div{display:flex;justify-content:space-between;gap:14px;padding:6px 0;border-bottom:1px dashed #e2e8f0}
+.summary-box div:last-child{border:0}
+@media(max-width:700px){.wiz-grid,.plan-pick{grid-template-columns:1fr}.wizard{padding:22px}}
 </style></head><body>
 <header><div class="wrap nav">
 <a class="logo" href="#top"><span class="logo-mark">💬</span>ClassBookingOnChat</a>
-<nav class="links"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#pricing">Pricing</a><a href="#setup">Setup</a><a href="#console">Console</a><a class="btn btn-teal btn-small" href="#trial">Start free trial</a></nav>
+<nav class="links"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#pricing">Pricing</a><a href="#setup">Setup</a><a href="#console">Console</a><a class="btn btn-teal btn-small" href="#setup" onclick="startSetup()">Start free trial</a></nav>
 </div></header>
 
 <div class="hero" id="top"><div class="wrap hero-grid">
@@ -148,7 +189,7 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 <span class="eyebrow">● WhatsApp booking for studios</span>
 <h1>Students book on WhatsApp. <em>You just teach.</em></h1>
 <p class="lead">No app to download, no spreadsheet to wrestle. Students book, cancel and check credits in chat — while your schedule, attendance, payments and reminders run themselves in one beautiful console.</p>
-<div class="hero-ctas"><a class="btn btn-primary" href="#trial">Start 14-day free trial →</a><a class="btn btn-ghost" href="#demo">▶ Try the live demo</a></div>
+<div class="hero-ctas"><a class="btn btn-primary" href="#setup" onclick="startSetup()">Start 14-day free trial →</a><a class="btn btn-ghost" href="#demo">▶ Try the live demo</a></div>
 <div class="trust"><span><b>2 min</b>student booking</span><span><b>0</b>spreadsheets</span><span><b>24×7</b>auto reminders</span><span><b>Your number</b>your data</span></div>
 </div>
 <div class="hero-media">
@@ -213,6 +254,110 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 <section class="setup-band" id="setup"><div class="wrap">
 <span class="kicker">Self-serve setup</span><h2>Live in about 10 minutes.<br>No dependency on us.</h2>
 <p class="sub">A guided wizard with a screen for every step — simple enough for a first-time studio owner, with validation and a test booking before you go live.</p>
+
+<div class="wizard" id="wizard">
+<h3>🚀 Set up your studio</h3>
+<p class="wiz-sub">4 short steps. We create your studio, timetable, student plans and 14-day trial instantly — resume anytime with your reference.</p>
+<div class="resume-row">
+<div class="field"><label>Already started? Resume with your reference</label><input id="resumeRef" placeholder="e.g. CB-AB12CD" autocomplete="off"></div>
+<button type="button" class="btn btn-ghost" onclick="resumeSetup()">Resume setup</button>
+</div>
+<div class="wiz-steps" id="wizSteps"></div>
+<div class="wiz-progress"><i id="wizBar" style="width:20%"></i></div>
+<form id="setupForm" novalidate>
+<!-- Step 1: Studio -->
+<div class="wiz-pane" data-pane="1">
+<div class="wiz-grid">
+<div class="field"><label>Studio name *</label><input name="studio_name" placeholder="e.g. Sunrise Pilates Studio" required></div>
+<div class="field"><label>Your name (teacher / owner)</label><input name="owner_name" placeholder="e.g. Neelam Chaudhari"></div>
+<div class="field"><label>Email</label><input name="email" type="email" placeholder="you@studio.com"></div>
+<div class="field"><label>City</label><input name="city" placeholder="e.g. Nagpur"></div>
+<div class="field"><label>Country</label><select name="country" id="wizCountry" onchange="countryChanged()">
+<option>India</option><option>France</option><option>UAE</option><option>United States</option><option>United Kingdom</option><option>Other</option></select>
+<div class="hint" id="countryHint">Timezone Asia/Kolkata · English · INR</div></div>
+<div class="field"><label>Studio type</label><select name="studio_type"><option>Pilates</option><option>Yoga</option><option>Fitness / Gym</option><option>Dance</option><option>Other classes</option></select></div>
+</div></div>
+<!-- Step 2: WhatsApp -->
+<div class="wiz-pane" data-pane="2">
+<div class="wiz-grid">
+<div class="field"><label>Studio WhatsApp Business number *</label><input name="whatsapp_number" placeholder="+91 98765 43210" required>
+<div class="hint">Students message this number to book. It must not be active in the WhatsApp app.</div></div>
+<div class="field"><label>Teacher alert number</label><input name="teacher_phone" placeholder="+91 … (defaults to studio number)">
+<div class="hint">Gets the 1-hour-before class summary with attending names.</div></div>
+<div class="field"><label>Display name on WhatsApp</label><input name="display_name" placeholder="e.g. Sunrise Pilates"></div>
+</div>
+<label style="margin-top:8px">Before connecting, confirm:</label>
+<div class="checks">
+<label><input type="checkbox" name="dedicated_number"> Dedicated number for the studio</label>
+<label><input type="checkbox" name="meta_ready"> I have a Facebook / Meta business account</label>
+</div>
+<p class="note">Next after setup: Meta Embedded Signup verifies this number with an OTP and approves the display name — webhook and templates connect automatically. Your number and data stay yours.</p>
+</div>
+<!-- Step 3: Timetable & plans -->
+<div class="wiz-pane" data-pane="3">
+<label>Class days</label>
+<div class="checks" id="dayChecks">
+<label><input type="checkbox" name="day" value="1" checked> Mon</label>
+<label><input type="checkbox" name="day" value="2" checked> Tue</label>
+<label><input type="checkbox" name="day" value="3" checked> Wed</label>
+<label><input type="checkbox" name="day" value="4" checked> Thu</label>
+<label><input type="checkbox" name="day" value="5" checked> Fri</label>
+<label><input type="checkbox" name="day" value="6"> Sat</label>
+<label><input type="checkbox" name="day" value="0"> Sun</label>
+</div>
+<label style="margin-top:14px">Daily class slots</label>
+<div class="checks" id="slotChecks">
+<label><input type="checkbox" name="slot" value="08:00|Mat Pilates" checked> 8:00 AM Mat</label>
+<label><input type="checkbox" name="slot" value="09:30|Reformer" checked> 9:30 AM Reformer</label>
+<label><input type="checkbox" name="slot" value="17:00|Mat Pilates" checked> 5:00 PM Mat</label>
+<label><input type="checkbox" name="slot" value="19:00|Reformer" checked> 7:00 PM Reformer</label>
+</div>
+<div class="wiz-grid" style="margin-top:14px">
+<div class="field"><label>Max students per class</label><input name="capacity" type="number" min="1" max="50" value="6"></div>
+<div class="field"><label>Demo class price (₹, 0 = free)</label><input name="demo_price" type="number" min="0" value="0"></div>
+</div>
+<label style="margin-top:10px">Student plans (classes / month · price ₹)</label>
+<div class="wiz-grid" style="grid-template-columns:repeat(3,1fr)">
+<div class="field"><label>Plan A</label><div style="display:flex;gap:8px"><input name="planA_classes" type="number" value="8" min="1"><input name="planA_price" type="number" value="3000" min="0"></div></div>
+<div class="field"><label>Plan B</label><div style="display:flex;gap:8px"><input name="planB_classes" type="number" value="12" min="1"><input name="planB_price" type="number" value="5000" min="0"></div></div>
+<div class="field"><label>Plan C</label><div style="display:flex;gap:8px"><input name="planC_classes" type="number" value="20" min="1"><input name="planC_price" type="number" value="8000" min="0"></div></div>
+</div>
+<p class="note">We generate the next 14 days of classes from this timetable. Cancellation cutoff 1 hour, carryforward up to 3 credits — editable later in Settings.</p>
+</div>
+<!-- Step 4: Billing -->
+<div class="wiz-pane" data-pane="4">
+<label>Choose your plan — 14-day free trial, no card required</label>
+<div class="plan-pick" id="planPick" style="margin-top:10px"></div>
+<div class="wiz-grid" style="margin-top:16px">
+<div class="field"><label>Billing cycle</label><select name="cycle" id="wizCycle" onchange="renderSummary()"><option value="monthly">Monthly</option><option value="annual">Annual — 2 months free</option></select></div>
+<div class="field"><label>Currency</label><select name="billing_currency" id="wizCurrency" onchange="renderPlanPick();renderSummary()"><option>INR</option><option>USD</option><option>EUR</option><option>AED</option><option>GBP</option></select></div>
+</div>
+<div class="summary-box" id="setupSummary"></div>
+<div class="checks" style="margin-top:14px"><label><input type="checkbox" name="agree" id="wizAgree"> I agree to the trial terms; payment reminders + 5-day grace before any pause</label></div>
+</div>
+<!-- Step 5: Done / checklist -->
+<div class="wiz-pane" data-pane="5">
+<div class="ref-box"><small style="color:var(--muted);font-weight:800">YOUR SETUP REFERENCE — SAVE IT</small><br><b id="setupRefOut">—</b>
+<div style="margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+<button type="button" class="btn btn-ghost btn-small" onclick="copyResume()">📋 Copy resume link</button>
+<a class="btn btn-teal btn-small" href="#console">Open studio console</a>
+</div></div>
+<div class="success" id="setupDone" style="display:block"></div>
+<h4 style="margin:20px 0 4px">Go-live checklist</h4>
+<div class="checklist" id="checklistOut"></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<button type="button" class="btn btn-ghost btn-small" onclick="markChecklist('test_booking')">✓ I sent a test “hi” & booked</button>
+<button type="button" class="btn btn-ghost btn-small" onclick="markChecklist('whatsapp_connected')">✓ WhatsApp connected in Meta</button>
+<button type="button" class="btn btn-ghost btn-small" onclick="markChecklist('go_live')">🚀 Mark go-live</button>
+</div>
+</div>
+<div class="wiz-err" id="wizErr"></div>
+<div class="wiz-nav">
+<button type="button" class="btn btn-ghost" id="wizBack" onclick="wizGo(wizStep-1)">← Back</button>
+<button type="button" class="btn btn-primary" id="wizNext" onclick="wizNextStep()">Continue →</button>
+</div>
+</form>
+</div>
 <div class="steps" id="setupSteps"></div>
 </div></section>
 
@@ -236,7 +381,7 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 <div class="field"><label>Studio type</label><select name="type"><option>Pilates</option><option>Yoga</option><option>Fitness / Gym</option><option>Dance</option><option>Other classes</option></select></div>
 <div class="field"><label>Plan</label><select name="plan"><option>Starter</option><option selected>Growth</option><option>Pro</option></select></div>
 </div>
-<button class="btn btn-primary" style="width:100%">Request my 14-day trial →</button>
+<button class="btn btn-primary" style="width:100%">Create my trial & open setup →</button>
 <div class="success" id="leadOut"></div>
 </form></div>
 </div></section>
@@ -264,7 +409,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN');
 const fmtDate=v=>{if(!v)return'—';const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',hour12:true})};
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3400)}
-async function api(path,opts){const r=await fetch(path,opts);let d=null;try{d=await r.json()}catch(e){}if(!r.ok)throw new Error((d&&d.error)||('Request failed '+r.status));return d}
+async function api(path,opts){const r=await fetch(path,opts);let d=null;try{d=await r.json()}catch(e){}if(!r.ok){const e=new Error((d&&d.error)||('Request failed '+r.status));e.fields=d&&d.fields;e.status=r.status;throw e}return d}
 
 /* ---------- Pricing ---------- */
 const PLANS=[
@@ -273,7 +418,7 @@ const PLANS=[
 {name:'Pro',inr:1999,usd:99,tag:'For multi-teacher & growing studios',features:['Unlimited students, multi-teacher','Multiple locations','Priority support','Custom templates & branding','API & exports']}];
 let currency='inr';
 function setCurrency(c){currency=c;$('curInr').classList.toggle('on',c==='inr');$('curUsd').classList.toggle('on',c==='usd');renderPricing()}
-function renderPricing(){$('priceGrid').innerHTML=PLANS.map(p=>`<div class="card price-card ${p.pop?'pop':''}">${p.pop?'<span class="badge">Most popular</span>':''}<h3>${p.name}</h3><p>${p.tag}</p><div class="price">${currency==='inr'?'₹'+p.inr.toLocaleString('en-IN'):'$'+p.usd}<span>/month</span></div><p>${currency==='inr'?'Billed in INR via UPI / cards':'Billed in USD via cards'}</p><ul>${p.features.map(f=>`<li>${f}</li>`).join('')}</ul><a class="btn ${p.pop?'btn-primary':'btn-ghost'}" style="width:100%" href="#trial">Start 14-day free trial</a></div>`).join('')}
+function renderPricing(){$('priceGrid').innerHTML=PLANS.map(p=>`<div class="card price-card ${p.pop?'pop':''}">${p.pop?'<span class="badge">Most popular</span>':''}<h3>${p.name}</h3><p>${p.tag}</p><div class="price">${currency==='inr'?'₹'+p.inr.toLocaleString('en-IN'):'$'+p.usd}<span>/month</span></div><p>${currency==='inr'?'Billed in INR via UPI / cards':'Billed in USD via cards'}</p><ul>${p.features.map(f=>`<li>${f}</li>`).join('')}</ul><a class="btn ${p.pop?'btn-primary':'btn-ghost'}" style="width:100%" href="#setup" onclick="startSetup('${p.name.toLowerCase()}')">Start 14-day free trial</a></div>`).join('')}
 renderPricing();
 
 /* ---------- Setup screenshots (illustrated screens) ---------- */
@@ -315,9 +460,14 @@ refreshDemo();
 
 /* ---------- Lead form ---------- */
 async function lead(e){e.preventDefault();const f=new FormData(e.target);const btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='Booking your trial…';
-try{const d=await api('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(f))});
-const out=$('leadOut');out.style.display='block';out.textContent=`✅ Trial booked! Reference ${d.ref}. We will WhatsApp ${f.get('phone')} with your setup link.`;toast('Trial booked · '+d.ref);e.target.reset()}
-catch(err){toast('Could not book trial — please retry')}finally{btn.disabled=false;btn.textContent='Request my 14-day trial →'}}
+const data=Object.fromEntries(f);
+try{try{await api('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})}catch(e){}
+const wf=wizForm();wf.elements.studio_name.value=data.name||'';wf.elements.whatsapp_number.value=data.phone||'';
+wf.elements.city.value=data.city||'';if(data.type)wf.elements.studio_type.value=data.type;
+const planMap={Starter:'starter',Growth:'growth',Pro:'pro'};startSetup(planMap[data.plan]||'growth');saveDraft();
+const out=$('leadOut');out.style.display='block';out.textContent='✅ Details saved — finish the 4-step setup above to create your studio, timetable and trial.';
+toast('Opening setup wizard…');document.getElementById('setup').scrollIntoView({behavior:'smooth'})}
+catch(err){toast('Could not start setup — please retry')}finally{btn.disabled=false;btn.textContent='Create my trial & open setup →'}}
 
 /* ---------- Studio console ---------- */
 const SCREENS=[['overview','Overview'],['classes','Schedule'],['students','Students'],['bookings','Bookings'],['payments','Payments'],['messages','Messages'],['settings','Settings']];
@@ -376,6 +526,154 @@ async function addStudent(e){e.preventDefault();const f=new FormData(e.target);
 try{await api('/api/students',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(f))});toast('Student added ✓');loadScreen('students');refreshDemo()}catch(err){toast(err.message)}return false}
 async function addBooking(e){e.preventDefault();const f=new FormData(e.target);const data=Object.fromEntries(f);data.class_id=Number(data.class_id);
 try{await api('/api/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toast('Seat booked ✓');loadScreen('bookings');refreshDemo()}catch(err){toast(err.message==='Class full'?'That class is full — waitlist offered on WhatsApp':err.message)}return false}
+
+/* ---------- Active setup wizard ---------- */
+const WIZ_LABELS=['1 · Studio','2 · WhatsApp','3 · Timetable & plans','4 · Billing','5 · Checklist'];
+const COUNTRY_UI={India:{tz:'Asia/Kolkata',lang:'English',cur:'INR'},France:{tz:'Europe/Paris',lang:'Français',cur:'EUR'},UAE:{tz:'Asia/Dubai',lang:'English',cur:'AED'},'United States':{tz:'America/New_York',lang:'English',cur:'USD'},'United Kingdom':{tz:'Europe/London',lang:'English',cur:'GBP'},Other:{tz:'UTC',lang:'English',cur:'USD'}};
+let wizStep=1,wizMax=1,setupRef=null,setupChecklist=null;
+const wizForm=()=>$('setupForm');
+function renderWizSteps(){$('wizSteps').innerHTML=WIZ_LABELS.map((l,i)=>{const n=i+1;return`<button type="button" class="${n===wizStep?'on':n<wizStep?'done':''}" onclick="wizGo(${n})">${n<wizStep?'✓ ':''}${l}</button>`}).join('');
+$('wizBar').style.width=(wizStep/5*100)+'%';
+document.querySelectorAll('.wiz-pane').forEach(p=>p.classList.toggle('on',+p.dataset.pane===wizStep));
+$('wizBack').style.visibility=wizStep===1?'hidden':'visible';
+$('wizNext').textContent=wizStep===4?'Create my studio & start trial 🚀':wizStep===5?'Save & update checklist':'Continue →';
+if(wizStep===4){renderPlanPick();renderSummary()}}
+function wizGo(n){if(n<1||n>5)return;if(n>wizMax&&n!==wizStep+1){toast('Complete this step first');return}wizStep=n;wizMax=Math.max(wizMax,n);hideWizErr();renderWizSteps();
+document.getElementById('wizard').scrollIntoView({behavior:'smooth',block:'start'})}
+function showWizErr(msg){const e=$('wizErr');e.textContent=msg;e.classList.add('show')}
+function hideWizErr(){$('wizErr').classList.remove('show')}
+function fieldVal(name){const el=wizForm().elements[name];return el?el.value.trim():''}
+function markInvalid(name,bad){const el=wizForm().elements[name];if(el)el.classList.toggle('invalid',!!bad);return !bad}
+function validateStep(step){
+  hideWizErr();let ok=true,msg='';
+  if(step===1){ok=markInvalid('studio_name',fieldVal('studio_name').length<2)&&ok;
+    const em=fieldVal('email');ok=markInvalid('email',em&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))&&ok;
+    if(!ok)msg='Please add your studio name (and a valid email if given).'}
+  if(step===2){const p=fieldVal('whatsapp_number').replace(/[\s()-]/g,'');
+    ok=markInvalid('whatsapp_number',!/^\+?\d{8,15}$/.test(p))&&ok;
+    const t=fieldVal('teacher_phone').replace(/[\s()-]/g,'');
+    ok=markInvalid('teacher_phone',t&&!/^\+?\d{8,15}$/.test(t))&&ok;
+    if(!ok)msg='Enter the studio WhatsApp number with country code, e.g. +91 98765 43210.'}
+  if(step===3){const days=wizForm().querySelectorAll('input[name=day]:checked').length;
+    const slots=wizForm().querySelectorAll('input[name=slot]:checked').length;
+    if(!days||!slots){ok=false;msg='Pick at least one class day and one daily slot.'}}
+  if(step===4&&!$('wizAgree').checked){ok=false;msg='Please agree to the trial terms to continue.'}
+  if(!ok)showWizErr(msg);return ok}
+async function wizNextStep(){
+  if(wizStep<4){if(!validateStep(wizStep))return;saveDraft();wizGo(wizStep+1);return}
+  if(wizStep===4&&!validateStep(4))return;
+  await submitSetup()}
+function countryChanged(){const c=$('wizCountry').value;const d=COUNTRY_UI[c]||COUNTRY_UI.Other;
+  $('countryHint').textContent=`Timezone ${d.tz} · ${d.lang} · ${d.cur}`;
+  const cur=$('wizCurrency');if([...cur.options].some(o=>o.value===d.cur))cur.value=d.cur;renderPlanPick();renderSummary()}
+function selectedPlan(){const el=wizForm().querySelector('input[name=billing_plan]:checked');return el?el.value:'growth'}
+function planPrice(plan){const p=PLANS.find(x=>x.name.toLowerCase()===plan)||PLANS[1];
+  return $('wizCurrency').value==='INR'?{amt:p.inr,sym:'₹'}:{amt:p.usd,sym:'$'}}
+function renderPlanPick(){const cur=selectedPlan();
+  $('planPick').innerHTML=PLANS.map(p=>{const id=p.name.toLowerCase();const pr=planPrice(id);
+  return`<label><input type="radio" name="billing_plan" value="${id}" ${id===cur?'checked':''} onchange="renderSummary()"> <b>${p.name}</b>${p.pop?' ⭐':''}
+  <span class="pp">${pr.sym}${pr.amt.toLocaleString('en-IN')}<small>/month</small></span><small>${p.tag}</small></label>`}).join('')}
+function collectSetup(){
+  const f=wizForm();const country=$('wizCountry').value;const d=COUNTRY_UI[country]||COUNTRY_UI.Other;
+  const days=[...f.querySelectorAll('input[name=day]:checked')].map(x=>+x.value);
+  const slots=[...f.querySelectorAll('input[name=slot]:checked')].map(x=>{const[time,title]=x.value.split('|');
+    return{time,title,capacity:+fieldVal('capacity')||6,days}});
+  return{
+    ref:setupRef||undefined,
+    studio:{name:fieldVal('studio_name'),owner_name:fieldVal('owner_name'),email:fieldVal('email'),city:fieldVal('city'),
+      country,timezone:d.tz,language:d.lang==='Français'?'fr':'en',type:fieldVal('studio_type')},
+    whatsapp:{number:fieldVal('whatsapp_number'),teacher_number:fieldVal('teacher_phone')||fieldVal('whatsapp_number'),
+      display_name:fieldVal('display_name')||fieldVal('studio_name'),
+      dedicated_number:f.elements.dedicated_number.checked,meta_ready:f.elements.meta_ready.checked},
+    timetable:{days,slots,capacity:+fieldVal('capacity')||6,generate_days:14},
+    student_plans:[
+      {name:'Plan A',classes:+fieldVal('planA_classes')||8,price:+fieldVal('planA_price')||0},
+      {name:'Plan B',classes:+fieldVal('planB_classes')||12,price:+fieldVal('planB_price')||0},
+      {name:'Plan C',classes:+fieldVal('planC_classes')||20,price:+fieldVal('planC_price')||0}],
+    billing:{plan:selectedPlan(),cycle:$('wizCycle').value,currency:$('wizCurrency').value},
+    rules:{demo_price:+fieldVal('demo_price')||0,cancel_cutoff_hours:1,carryforward_max:3},
+    checklist:setupChecklist||undefined
+  }}
+function renderSummary(){const d=collectSetup();const pr=planPrice(d.billing.plan);
+  const cycleAmt=d.billing.cycle==='annual'?pr.amt*10:pr.amt;
+  $('setupSummary').innerHTML=
+  `<div><span>Studio</span><b>${esc(d.studio.name||'—')} · ${esc(d.studio.city||d.studio.country)}</b></div>
+   <div><span>WhatsApp</span><b>${esc(d.whatsapp.number||'—')}</b></div>
+   <div><span>Timetable</span><b>${d.timetable.slots.length} slots × ${d.timetable.days.length} days · max ${d.timetable.capacity}/class</b></div>
+   <div><span>Student plans</span><b>${d.student_plans.map(p=>`${p.name} ${p.classes} @ ₹${p.price.toLocaleString('en-IN')}`).join(' · ')}</b></div>
+   <div><span>Trial</span><b>14 days free · no card required</b></div>
+   <div><span>Then</span><b>${pr.sym}${cycleAmt.toLocaleString('en-IN')} / ${d.billing.cycle==='annual'?'year':'month'} (${d.billing.plan})</b></div>`}
+async function submitSetup(){
+  const btn=$('wizNext');btn.disabled=true;btn.textContent='Creating your studio…';hideWizErr();
+  try{
+    const d=await api('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(collectSetup())});
+    applySetupResult(d);wizMax=5;wizGo(5);toast('Studio created · '+d.ref);refreshDemo();
+  }catch(err){
+    if(err.fields){showWizErr(Object.values(err.fields).join(' · '))}
+    else showWizErr(err.message||'Could not save setup — please retry');
+  }finally{btn.disabled=false;renderWizSteps()}}
+function applySetupResult(d){
+  setupRef=d.ref;setupChecklist=d.checklist;
+  $('setupRefOut').textContent=d.ref;$('resumeRef').value=d.ref;
+  $('setupDone').textContent=`✅ ${d.studio?.name||'Your studio'} is created — ${d.classes_created} classes generated for the next 14 days, 14-day ${d.studio?.plan||''} trial active. Resume anytime: ${location.origin}${d.resume_url}`;
+  renderChecklist();saveDraft();
+  try{history.replaceState(null,'',d.resume_url)}catch(e){}}
+function renderChecklist(){if(!setupChecklist)return;
+  $('checklistOut').innerHTML=Object.values(setupChecklist).map(c=>
+  `<div class="check-item ${c.done?'done':''}"><span class="ic">${c.done?'✓':'…'}</span><div><b>${esc(c.label)}</b><span>${c.done?'Done':esc(c.next||'Pending')}</span></div></div>`).join('')}
+async function markChecklist(key){
+  if(!setupRef){toast('Create your studio first');return}
+  try{const d=await api('/api/setup/'+encodeURIComponent(setupRef),{method:'PATCH',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({checklist:{[key]:true}})});
+    applySetupResult(d);toast('Checklist updated ✓')}
+  catch(err){toast(err.message||'Could not update checklist')}}
+function copyResume(){if(!setupRef)return;const url=location.origin+'/?setup='+setupRef+'#setup';
+  if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast('Resume link copied ✓'));
+  else toast(url)}
+function fillWizard(d){
+  const f=wizForm();const st=d.studio||{};const data=st.setup_data||{};const wa=data.whatsapp||{};const tt=data.timetable||{};
+  const set=(n,v)=>{if(f.elements[n]&&v!=null&&v!=='')f.elements[n].value=v};
+  set('studio_name',st.name);set('owner_name',st.owner_name);set('email',st.email);set('city',st.city);
+  if(st.country&&[...$('wizCountry').options].some(o=>o.value===st.country)){$('wizCountry').value=st.country;countryChanged()}
+  set('studio_type',st.studio_type);set('whatsapp_number',st.wa_number||wa.number);
+  set('teacher_phone',st.teacher_phone||wa.teacher_number);set('display_name',wa.display_name);
+  f.elements.dedicated_number.checked=!!wa.dedicated_number;f.elements.meta_ready.checked=!!wa.meta_ready;
+  if(Array.isArray(tt.days))f.querySelectorAll('input[name=day]').forEach(x=>x.checked=tt.days.includes(+x.value));
+  if(Array.isArray(tt.slots)){const keys=tt.slots.map(s=>s.time+'|'+s.title);
+    f.querySelectorAll('input[name=slot]').forEach(x=>x.checked=keys.includes(x.value))}
+  set('capacity',tt.capacity);
+  const plans=(d.settings&&d.settings.student_plans)||data.student_plans||[];
+  ['A','B','C'].forEach((L,i)=>{if(plans[i]){set('plan'+L+'_classes',plans[i].classes);set('plan'+L+'_price',plans[i].price)}});
+  if(d.settings&&d.settings.demo_price!=null)set('demo_price',d.settings.demo_price);
+  const billing=(d.settings&&d.settings.billing)||data.billing||{};
+  if(billing.currency)$('wizCurrency').value=billing.currency;
+  if(billing.cycle)$('wizCycle').value=billing.cycle;
+  renderPlanPick();
+  const planEl=f.querySelector(`input[name=billing_plan][value="${billing.plan||st.plan||'growth'}"]`);
+  if(planEl)planEl.checked=true;
+  $('wizAgree').checked=true;renderSummary()}
+async function resumeSetup(ref){
+  const r=(ref||$('resumeRef').value||'').trim().toUpperCase();
+  if(!r){toast('Enter your setup reference, e.g. CB-AB12CD');return}
+  try{const d=await api('/api/setup/'+encodeURIComponent(r));
+    setupRef=d.ref;setupChecklist=d.checklist;fillWizard(d);applySetupResult(d);
+    wizMax=5;wizGo(5);toast('Setup resumed · '+d.ref)}
+  catch(err){showWizErr(err.message==='Setup reference not found'?`Reference ${r} not found — check and retry.`:(err.message||'Could not resume'))}}
+function startSetup(plan){
+  if(plan){renderPlanPick();const el=wizForm().querySelector(`input[name=billing_plan][value="${plan}"]`);if(el)el.checked=true;renderSummary()}
+  setTimeout(()=>document.getElementById('wizard').scrollIntoView({behavior:'smooth'}),60)}
+function saveDraft(){try{const d=collectSetup();localStorage.setItem('cb_setup_draft',JSON.stringify({ref:setupRef,data:d,step:wizStep}))}catch(e){}}
+function loadDraft(){try{const raw=localStorage.getItem('cb_setup_draft');if(!raw)return;const saved=JSON.parse(raw);
+  if(saved.ref)setupRef=saved.ref;
+  const d=saved.data||{};fillWizard({studio:{name:d.studio?.name,owner_name:d.studio?.owner_name,email:d.studio?.email,city:d.studio?.city,
+    country:d.studio?.country,studio_type:d.studio?.type,wa_number:d.whatsapp?.number,teacher_phone:d.whatsapp?.teacher_number,
+    plan:d.billing?.plan,setup_data:d},settings:{student_plans:d.student_plans,billing:d.billing,demo_price:d.rules?.demo_price}});
+  if(setupRef)$('resumeRef').value=setupRef}catch(e){}}
+wizForm().addEventListener('input',()=>{saveDraft();if(wizStep===4)renderSummary()});
+renderPlanPick();loadDraft();renderWizSteps();
+const setupParam=new URLSearchParams(location.search).get('setup');
+if(setupParam)resumeSetup(setupParam);
+
 renderTabs();loadScreen('overview');
 api('/api/health').then(h=>{$('dbPill').textContent=h.db==='postgres'?'● Postgres live':'● Demo mode';$('dbPill').className='pill '+(h.db==='postgres'?'green':'amber')}).catch(()=>{$('dbPill').textContent='● Offline';$('dbPill').className='pill gray'});
 </script>
