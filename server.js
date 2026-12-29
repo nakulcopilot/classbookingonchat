@@ -3,12 +3,14 @@ const express=require('express');const path=require('path');const crypto=require
 let Pool; try{Pool=require('pg').Pool}catch{}
 const app=express();app.set('trust proxy',1);app.disable('x-powered-by');
 app.use(express.json({limit:'1mb'}));
+app.use((err,req,res,next)=>{if(err&&(err.type==='entity.parse.failed'||err instanceof SyntaxError))
+  return res.status(400).json({ok:false,error:'Invalid JSON'});next(err)});
 // Same-origin guard for cookie-authenticated mutations (defence in depth with SameSite=Lax).
 app.use((req,res,next)=>{if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin){
   try{if(new URL(req.headers.origin).host!==req.headers.host)return res.status(403).json({error:'Cross-origin request blocked'})}catch{return res.status(403).json({error:'Bad origin'})}}
   next()});
 const mem={studios:[{id:1,name:'Pilates With Neelam (Demo)',slug:'demo',timezone:'Asia/Kolkata',plan:'growth',status:'trial',trial_ends:'2027-01-12'}],
-students:[{id:1,studio_id:1,name:'Priya Sharma',phone:'+919876543210',plan:'Plan A',credits:7,status:'active'},{id:2,studio_id:1,name:'Nakul Raut',phone:'+917702199979',plan:'Plan A',credits:7,status:'active'}],
+students:[{id:1,studio_id:1,name:'Priya Sharma',phone:'+91 ••••• •••••',plan:'Plan A',credits:7,status:'active'},{id:2,studio_id:1,name:'Emma Wilson',phone:'+44 ••••• •••••',plan:'Plan B',credits:9,status:'active'}],
 classes:[{id:1,studio_id:1,title:'Mat Pilates',starts_at:new Date(Date.now()+864e5).toISOString(),capacity:6,booked:2},{id:2,studio_id:1,title:'Reformer',starts_at:new Date(Date.now()+900e5).toISOString(),capacity:6,booked:1}],
 bookings:[{id:1,studio_id:1,student:'Priya Sharma',class_title:'Mat Pilates',status:'booked'}],
 payments:[{id:1,studio_id:1,student:'Priya Sharma',amount:3000,status:'paid',method:'UPI'}],
@@ -29,7 +31,8 @@ CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY,studio_id INT REFERENCES 
 CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,user_id INT REFERENCES users(id) ON DELETE CASCADE,expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ DEFAULT now(),last_seen_at TIMESTAMPTZ DEFAULT now());
 CREATE INDEX IF NOT EXISTS idx_users_studio ON users(studio_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
-CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);`);
+CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
+CREATE TABLE IF NOT EXISTS leads(id SERIAL PRIMARY KEY,ref TEXT UNIQUE,name TEXT,phone TEXT,plan TEXT,source TEXT,status TEXT DEFAULT 'new',created_at TIMESTAMPTZ DEFAULT now());`);
 await pool.query(`INSERT INTO studios(name,slug,timezone,plan,status,trial_ends) VALUES('Pilates With Neelam (Demo)','demo','Asia/Kolkata','growth','trial',CURRENT_DATE+14) ON CONFLICT(slug) DO NOTHING`);
 await pool.query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS setup_ref TEXT UNIQUE;
 ALTER TABLE studios ADD COLUMN IF NOT EXISTS owner_name TEXT;
@@ -349,23 +352,47 @@ async function addBooking(studioId,body={}){
   c.booked++;const b={id:Math.max(0,...mem.bookings.map(x=>+x.id||0))+1,studio_id:studioId,class_id:classId,
     student,class_title:c.title,status:'booked',source:String(body.source||'Console').slice(0,40),created_at:new Date().toISOString()};
   mem.bookings.push(b);return b;}
+const maskPhone=v=>{const d=String(v||'').replace(/\D/g,'');return d?'+'+d.slice(0,2)+' ••••• •••••':v};
+function maskDemo(value){
+  if(Array.isArray(value))return value.map(maskDemo);
+  if(value&&typeof value==='object'){const out={...value};
+    for(const k of['phone','teacher_phone','wa_number'])if(out[k])out[k]=maskPhone(out[k]);
+    if(out.email)out.email=null;
+    if(out.studio)out.studio=maskDemo(out.studio);
+    return out}
+  return value}
 function registerStudioApis(prefix,resolveStudio){
   // resolveStudio(req) -> {studio,isDemo} or null (401 handled by middleware for private)
-  app.get(prefix+'/overview',async(req,res)=>{try{const{studio}=await resolveStudio(req);res.json(await overviewFor(studio))}
+  app.get(prefix+'/overview',async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
+      const data=await overviewFor(studio);res.json(isDemo?maskDemo(data):data)}
     catch(e){console.error('overview',e);res.status(500).json({error:'Could not load overview'})}});
   ['studios','students','classes','bookings','payments','messages'].forEach(name=>
-    app.get(prefix+'/'+name,async(req,res)=>{try{const{studio}=await resolveStudio(req);res.json(await scopedRows(name,studio.id))}
+    app.get(prefix+'/'+name,async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
+        const rows=await scopedRows(name,studio.id);res.json(isDemo?maskDemo(rows):rows)}
       catch(e){console.error(name,e);res.status(500).json({error:'Could not load '+name})}}));
   app.get(prefix+'/settings',async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
       res.json(await getStudioSettings(studio.id,isDemo))}
     catch(e){console.error('settings get',e);res.status(500).json({error:'Could not load settings'})}});
   app.patch(prefix+'/settings',async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
-      res.json(await saveStudioSettings(studio.id,req.body||{},isDemo))}
+      // Public demo edits are simulated (visitor keeps them in localStorage) so
+      // one visitor cannot change the shared demo for everyone else.
+      if(isDemo){const current=await getStudioSettings(studio.id,true);
+        return res.json({...sanitizeSettings(req.body||{},current),demo_simulated:true})}
+      res.json(await saveStudioSettings(studio.id,req.body||{},false))}
     catch(e){console.error('settings patch',e);res.status(500).json({error:'Could not save settings'})}});
-  app.post(prefix+'/students',async(req,res)=>{try{const{studio}=await resolveStudio(req);
+  app.post(prefix+'/students',async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
+      if(isDemo){const b=req.body||{};const name=String(b.name||'').trim().slice(0,120);
+        const phone=String(b.phone||'').trim().replace(/[\s()-]/g,'');
+        if(name.length<2||!/^\+?\d{8,15}$/.test(phone))return res.status(400).json({error:'Add student name and a valid WhatsApp number'});
+        return res.status(201).json({id:'demo-'+Date.now(),studio_id:studio.id,name,phone:maskPhone(phone),
+          plan:String(b.plan||'Plan A').slice(0,40),credits:Math.min(100,Math.max(0,Number(b.credits??8)||0)),status:'active',demo_simulated:true})}
       res.status(201).json(await addStudent(studio.id,req.body||{}))}
     catch(e){res.status(e.status||500).json({error:e.status?e.message:'Could not add student'})}});
-  app.post(prefix+'/bookings',async(req,res)=>{try{const{studio}=await resolveStudio(req);
+  app.post(prefix+'/bookings',async(req,res)=>{try{const{studio,isDemo}=await resolveStudio(req);
+      if(isDemo){const b=req.body||{};const student=String(b.student||'').trim().slice(0,120);
+        if(!Number(b.class_id)||student.length<2)return res.status(400).json({error:'Choose a class and add the student name'});
+        return res.status(201).json({id:'demo-'+Date.now(),studio_id:studio.id,class_id:Number(b.class_id),student,
+          class_title:String(b.class_title||'Class').slice(0,80),status:'booked',source:'Demo',demo_simulated:true})}
       res.status(201).json(await addBooking(studio.id,req.body||{}))}
     catch(e){res.status(e.status||500).json({error:e.status?e.message:'Could not book seat'})}});
 }
@@ -373,11 +400,26 @@ function registerStudioApis(prefix,resolveStudio){
 app.use('/api',async(req,res,next)=>{
   if(req.path.startsWith('/auth/')||req.path.startsWith('/demo/')||req.path==='/health'||
      req.path==='/leads'||req.path.startsWith('/setup')||req.path.startsWith('/billing/'))return next();
+  const priv=['/overview','/studios','/students','/classes','/bookings','/payments','/messages','/settings'];
+  if(!priv.includes(req.path))return next(); // unknown API -> 404 JSON below
   return requireAuth(req,res,next);});
 registerStudioApis('/api',async req=>({studio:req.auth.studio,isDemo:false}));
 // Public demo: only the seeded demo studio, clearly labelled in the UI. Never a customer studio.
 registerStudioApis('/api/demo',async()=>({studio:await demoStudio(),isDemo:true}));
-app.post('/api/leads',(req,res)=>{const lead={id:Date.now(),...req.body};mem.leads.push(lead);res.status(201).json({ok:true,ref:makeRef(),lead})});
+app.post('/api/leads',async(req,res)=>{try{
+  const b=req.body||{};
+  const name=String(b.name||b.studio_name||b.studio||'').trim().slice(0,120);
+  const phone=String(b.phone||b.whatsapp||b.whatsapp_number||'').trim().replace(/[\s()-]/g,'').slice(0,24);
+  const plan=['starter','growth','pro'].includes(String(b.plan||'').toLowerCase())?String(b.plan).toLowerCase():'growth';
+  const source=String(b.source||'website').trim().slice(0,60);
+  const fields={};if(name.length<2)fields.name='Studio name is required';
+  if(!/^\+?\d{8,15}$/.test(phone))fields.phone='Enter WhatsApp number with country code';
+  if(Object.keys(fields).length)return res.status(400).json({ok:false,error:'Please fix the highlighted fields',fields});
+  const ref=makeRef();let id=null;
+  if(pool){const r=await pool.query('INSERT INTO leads(ref,name,phone,plan,source) VALUES($1,$2,$3,$4,$5) RETURNING id',[ref,name,phone,plan,source]);id=r.rows[0].id}
+  else{id=Date.now();mem.leads.push({id,ref,name,phone,plan,source,status:'new',created_at:new Date().toISOString()})}
+  res.status(201).json({ok:true,ref,lead:{id,ref,name,plan,source,status:'new'}});
+}catch(e){console.error('lead',e);res.status(500).json({ok:false,error:'Could not save your details — please retry'})}});
 
 // ---------- Active self-serve setup flow ----------
 const BILLING_PLANS={starter:{name:'Starter',inr:499,usd:29},growth:{name:'Growth',inr:999,usd:59},pro:{name:'Pro',inr:1999,usd:99}};
@@ -671,6 +713,7 @@ app.post('/webhook/whatsapp',(req,res)=>{const studio=mem.studios[0];if(['paused
 // Razorpay stub (replace with SDK + signature verify when keys added)
 app.post('/api/billing/razorpay/order',(req,res)=>res.json({stub:true,amount:(req.body.amount||999)*100,currency:'INR',note:'Add RAZORPAY_KEY_ID/SECRET to go live'}));
 app.post('/webhook/razorpay',(req,res)=>res.json({ok:true,stub:true,event:req.body.event||null}));
+app.use('/api',(req,res)=>res.status(404).json({ok:false,error:'Not found'}));
 app.use(express.static(path.join(__dirname,'public')));
 app.get(['/login','/signup','/app','/app/*'],(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
