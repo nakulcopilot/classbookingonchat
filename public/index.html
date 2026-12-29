@@ -280,7 +280,7 @@ body.app-mode .app-bar{display:block}
 <div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" placeholder="you@studio.com" required></div>
 <div class="field"><label>Create password</label><input name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></div>
 <button class="btn btn-primary" style="width:100%" id="signupBtn">Create my studio — 14-day free trial →</button>
-<p class="note" style="text-align:center">No card required. Next: just your WhatsApp + teacher numbers — timetable, plans and billing use smart defaults you can edit anytime in ⚙ Settings. Already have an account? <a href="/login">Log in</a></p>
+<p class="note" style="text-align:center">No card required. Next: just your WhatsApp + teacher numbers — timetable and student plans use smart defaults you can edit anytime in ⚙ Settings. Already have an account? <a href="/login">Log in</a></p>
 </form>
 </div></div></section>
 <div class="hero" id="top"><div class="wrap hero-grid">
@@ -353,20 +353,20 @@ body.app-mode .app-bar{display:block}
 </div></section>
 
 <section id="pricing"><div class="wrap">
-<span class="kicker">Pricing</span><h2>Simple pricing, in your currency.</h2>
-<p class="sub">One <b>monthly subscription per studio</b> — <b>not per student</b>, however many students you add. Every plan starts with <b>14 days free and no card</b>. <b>Meta (WhatsApp) message fees are not included</b> in our price: Meta may charge your own Meta account a small separate fee for some reminder messages, paid directly to Meta; replies inside a normal student chat are usually included in Meta’s free service window.</p>
+<span class="kicker">Pricing</span><h2>One simple Standard package.</h2>
+<p class="sub">For launch there is just <b>one package: a single teacher with up to 50 students</b>. It is one <b>monthly subscription per studio</b> — <b>not per student</b>. Start with <b>14 days free and no card</b>. <b>Meta (WhatsApp) message fees are not included</b> in our price: Meta may charge your own Meta account a small separate fee for some reminder messages, paid directly to Meta; replies inside a normal student chat are usually included in Meta’s free service window.</p>
 <div class="toggle" role="tablist"><button id="curInr" class="on" onclick="setCurrency('inr')">🇮🇳 India ₹</button><button id="curUsd" onclick="setCurrency('usd')">🌍 Other countries $</button><button id="curEur" onclick="setCurrency('eur')">🇪🇺 Europe €</button></div>
-<div class="grid g3" id="priceGrid"></div>
-<p class="note"><b>Example:</b> a solo teacher in India can start free, then pay ₹499/month for the whole studio — not ₹499 per student. Meta message fees, if any, are extra and paid to Meta. Europe plans are shown in euros (€35/€59/€99); other countries in US dollars ($39/$69/$119), and your bank may convert to dirhams, reais, rupiah or your local currency. Annual billing gives 2 months free. Taxes, if applicable, are shown before you pay. Cancel anytime and export your students, bookings and payments. Your WhatsApp number and data remain yours.</p>
+<div class="grid" id="priceGrid" style="max-width:560px;margin:0 auto;text-align:left"></div>
+<p class="note"><b>Standard package:</b> India <b>₹499/month</b>, Europe <b>€35/month</b>, other countries <b>$39/month</b> (your bank may convert to dirhams, reais, rupiah or your local currency). That covers <b>1 teacher and up to 50 students</b> — not ₹499 per student. Meta message fees, if any, are extra and paid separately to Meta. Annual billing gives <b>2 months free</b> (pay for 10 months). Taxes, if applicable, are shown before you pay. Cancel anytime and export your students, bookings and payments. Your WhatsApp number and data remain yours.</p>
 </div></section>
 
 <section class="setup-band" id="setup"><div class="wrap">
 <span class="kicker">Easy setup</span><h2>Set up in about 2 minutes.<br>Just two numbers.</h2>
-<p class="sub">Studio name, your login, WhatsApp number and teacher number — that's it. Country & timezone are auto-detected; timetable, student plans, capacity, demo price, reminders and billing start with sensible defaults and live in your console ⚙ Settings, editable anytime.</p>
+<p class="sub">Studio name, your login, WhatsApp number and teacher number — that's it. Country & timezone are auto-detected; timetable, student plans, capacity, demo price and reminders start with sensible defaults on the Standard package (1 teacher, up to 50 students) and live in your console ⚙ Settings, editable anytime.</p>
 
 <div class="wizard" id="wizard">
 <h3>🚀 Set up your studio</h3>
-<p class="wiz-sub">One short form. We create your login, studio and 14-day free trial instantly with default timetable & plans — tweak everything later in <b>/app → ⚙ Settings</b>.</p>
+<p class="wiz-sub">One short form. We create your login, studio and 14-day free trial of the <b>Standard package (1 teacher, up to 50 students)</b> instantly with default timetable & student plans — tweak everything later in <b>/app → ⚙ Settings</b>.</p>
 <div class="resume-row">
 <div class="field"><label>Already started? Resume with your reference</label><input id="resumeRef" placeholder="e.g. CB-AB12CD" autocomplete="off"></div>
 <button type="button" class="btn btn-ghost" onclick="resumeSetup()">Resume setup</button>
@@ -442,7 +442,7 @@ body.app-mode .app-bar{display:block}
 <span class="kicker" id="consoleKicker">Demo studio console</span><h2 id="consoleHeading">One calm screen for the whole studio.</h2>
 <p class="sub" id="consoleSub">Schedule, students, bookings, payments, messages and settings — seats and class credits are checked carefully, so a class cannot be overfilled by mistake. <b>Public demo below</b> with sample data — <a href="/signup">sign up free</a> or <a href="/login">log in</a> for your own private studio console at <b>/app</b>.</p>
 <div class="console-shell">
-<div class="console-top"><div><h3 id="consoleTitle">Pilates With Neelam · Demo studio</h3><p id="consoleMeta">Asia/Kolkata · Growth plan · Trial</p></div><span class="pill amber" id="modePill">DEMO</span> <span class="pill green" id="dbPill">● Checking…</span></div>
+<div class="console-top"><div><h3 id="consoleTitle">Pilates With Neelam · Demo studio</h3><p id="consoleMeta">Asia/Kolkata · Standard package · 1 teacher · up to 50 students · Trial</p></div><span class="pill amber" id="modePill">DEMO</span> <span class="pill green" id="dbPill">● Checking…</span></div>
 <div class="tabs" id="tabs"></div>
 <div class="panel" id="panel"><div class="empty">Loading console…</div></div>
 </div>
@@ -452,15 +452,15 @@ body.app-mode .app-bar{display:block}
 <span class="kicker">Questions, in plain words</span><h2>Before you start</h2>
 <details open><summary>Do my students need a new app or password?</summary><p>No. They use WhatsApp, which they already know. Only you log in to your private studio page.</p></details>
 <details><summary>Can I use my personal WhatsApp number for bookings?</summary><p>Please use a separate studio number for student bookings. That number connects to the booking system and cannot also stay open in the WhatsApp phone app. Keep your personal number as the teacher-alert number.</p></details>
-<details><summary>What happens after the 14-day free trial?</summary><p>You choose a monthly plan only if you want to continue. No card is taken for the trial. If a later payment is missed, we remind you and give 5 extra days before bookings pause.</p></details>
-<details><summary>What exactly do I pay?</summary><p>One monthly subscription for your whole studio — not per student, and not per class. <b>Meta (WhatsApp) message fees are not included:</b> WhatsApp’s owner, Meta, may charge your own Meta account a small separate fee for some reminder messages outside the free reply window, depending on your country and message type. There are no other ClassBookingOnChat charges.</p></details>
+<details><summary>What happens after the 14-day free trial?</summary><p>You continue on the same Standard package only if you want to — ₹499/month in India, €35/month in Europe or $39/month in other countries, for 1 teacher and up to 50 students. No card is taken for the trial. Meta (WhatsApp) message fees are separate. If a later payment is missed, we remind you and give 5 extra days before bookings pause.</p></details>
+<details><summary>What exactly do I pay?</summary><p>One Standard package for your whole studio — <b>1 teacher, up to 50 students</b>: ₹499/month in India, €35/month in Europe or $39/month in other countries. It is not per student and not per class; annual billing gives 2 months free. <b>Meta (WhatsApp) message fees are not included:</b> WhatsApp’s owner, Meta, may charge your own Meta account a small separate fee for some reminder messages outside the free reply window, depending on your country and message type. There are no other ClassBookingOnChat charges.</p></details>
 <details><summary>What language will my students see?</summary><p>We cover the languages WhatsApp supports — English, Hindi, Spanish, Portuguese, French, German, Italian, Arabic, Indonesian, Bengali, Tamil, Telugu, Marathi and many more. Pick your student-message language during setup, and students receive booking, reminder and credit messages in their language. Your timezone is detected automatically. India pricing is in rupees, Europe in euros, and other countries in US dollars (your bank converts the payment).</p></details>
 <details><summary>What if I get stuck?</summary><p>Help is included: ask our <b>AI assistant</b> for instant step-by-step guidance, or email <a href="mailto:support@classbookingonchat.com">support@classbookingonchat.com</a> with your setup reference and the step where you stopped. Do not send passwords or one-time codes to anyone.</p></details>
 <details><summary>Can I leave and take my data?</summary><p>Yes. Cancel anytime, export students, bookings and payments, and keep your WhatsApp number. Your studio data is not shared with other studios.</p></details>
 </div></section>
 
 <footer><div class="wrap foot">
-<div><a href="#top">💬 ClassBookingOnChat</a><p style="max-width:380px">WhatsApp booking for Pilates, yoga & fitness studios. Students book in chat; teachers manage everything in one console.</p></div>
+<div><a href="#top">💬 ClassBookingOnChat</a><p style="max-width:380px">WhatsApp booking for Pilates, yoga & fitness studios. Students book in chat; the teacher manages everything in one console.</p></div>
 <div><p><a href="#demo">Live demo</a><br><a href="#pricing">Pricing</a><br><a href="#setup">Setup guide</a><br><a href="#console">Studio console</a><br><a href="#faq">Questions & help</a></p></div>
 <div><p>Need help? Ask our AI assistant or email<br><a href="mailto:support@classbookingonchat.com">support@classbookingonchat.com</a><br>See <a href="#faq">Questions & help</a><br>Privacy-first · Export anytime<br>Your number, your data<br>© 2026 ClassBookingOnChat</p></div>
 </div></footer>
@@ -527,12 +527,10 @@ async function refreshAuthNav(){
 
 /* ---------- Pricing ---------- */
 const PLANS=[
-{name:'Starter',inr:499,usd:39,eur:35,students:'Up to 50 students',tag:'For solo teachers getting started',features:['1 teacher, up to 50 students','WhatsApp booking + credits','Demo class & registration flow','Teacher class alerts']},
-{name:'Growth',inr:999,usd:69,eur:59,students:'Up to 150 students',tag:'For busy studios that live on reminders',pop:true,features:['Up to 150 students','Student reminders (evening + 2h)','Walk-ins, waitlist & carryforward','Payments & renewal tracking','Reports dashboard']},
-{name:'Pro',inr:1999,usd:119,eur:99,students:'Unlimited students',tag:'For multi-teacher & growing studios',features:['Unlimited students, multi-teacher','Multiple locations','Priority support','Custom templates & branding','API & exports']}];
+{name:'Standard',inr:499,usd:39,eur:35,students:'1 teacher · up to 50 students',tag:'Our launch package for a single-teacher studio',features:['1 teacher, up to 50 students','WhatsApp booking, credits & demo-class flow','Student reminders + teacher class alerts','Walk-ins, waitlist & carryforward','Payments, renewal tracking & reports','AI assistant + email support']}];
 let currency='inr';
 function setCurrency(c){currency=c;$('curInr').classList.toggle('on',c==='inr');$('curUsd').classList.toggle('on',c==='usd');$('curEur').classList.toggle('on',c==='eur');renderPricing()}
-function renderPricing(){$('priceGrid').innerHTML=PLANS.map(p=>`<div class="card price-card ${p.pop?'pop':''}">${p.pop?'<span class="badge">Most popular</span>':''}<h3>${p.name}</h3><p>${p.tag}</p><div class="price">${currency==='inr'?'₹'+p.inr.toLocaleString('en-IN'):currency==='eur'?'€'+p.eur:'$'+p.usd}<span>/month</span></div><p><b>${p.students}</b> · per studio, not per student</p><p>${currency==='inr'?'Billed in INR via UPI / cards':currency==='eur'?'Billed in EUR via cards':'Billed in USD via cards'} · Annual: 2 months free · Meta fees separate</p><ul>${p.features.map(f=>`<li>${f}</li>`).join('')}</ul><a class="btn ${p.pop?'btn-primary':'btn-ghost'}" style="width:100%" href="#setup" onclick="startSetup('${p.name.toLowerCase()}')">Start 14-day free trial</a></div>`).join('')}
+function renderPricing(){$('priceGrid').innerHTML=PLANS.map(p=>`<div class="card price-card pop"><span class="badge">Launch package</span><h3>${p.name}</h3><p>${p.tag}</p><div class="price">${currency==='inr'?'₹'+p.inr.toLocaleString('en-IN'):currency==='eur'?'€'+p.eur:'$'+p.usd}<span>/month</span></div><p><b>${p.students}</b> · per studio, not per student</p><p>${currency==='inr'?'Billed in INR via UPI / cards':currency==='eur'?'Billed in EUR via cards':'Billed in USD via cards'} · Annual: 2 months free · Meta fees separate</p><ul>${p.features.map(f=>`<li>${f}</li>`).join('')}</ul><a class="btn btn-primary" style="width:100%" href="#setup" onclick="startSetup()">Start 14-day free trial</a></div>`).join('')}
 try{const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'';const eurTz=['Europe/Paris','Europe/Berlin','Europe/Madrid','Europe/Rome','Europe/Amsterdam','Europe/Brussels','Europe/Vienna','Europe/Dublin','Europe/Lisbon','Europe/Warsaw','Europe/Prague','Europe/Budapest','Europe/Athens','Europe/Helsinki','Europe/Stockholm','Europe/Copenhagen','Europe/Oslo','Europe/Zurich'];if(tz==='Asia/Kolkata')renderPricing();else if(eurTz.includes(tz))setCurrency('eur');else setCurrency('usd')}catch(e){renderPricing()}
 
 /* ---------- Setup screenshots (illustrated screens) ---------- */
@@ -647,7 +645,7 @@ class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:
 whatsapp:{number:'',teacher_number:'',display_name:''},
 timetable:{days:[1,2,3,4,5],capacity:6,generate_days:14,slots:DEFAULT_SLOTS.map(x=>({...x,capacity:6,days:[1,2,3,4,5]}))},
 student_plans:[{name:'Plan A',classes:8,price:3000},{name:'Plan B',classes:12,price:5000},{name:'Plan C',classes:20,price:8000}],
-billing:{plan:'growth',cycle:'monthly',currency:'INR'}};
+billing:{plan:'standard',cycle:'monthly',currency:'INR'}};
 let studioSettings={...SETTINGS_DEFAULTS};
 let editingSetting=null,settingsReturnFocus=null;
 const DAY_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -676,7 +674,7 @@ function normalizeSettings(raw={}){const r=(raw&&typeof raw==='object')?raw:{};
   name:String(pl.name||SETTINGS_DEFAULTS.student_plans[i]?.name||('Plan '+(i+1))),
   classes:Math.round(clampNum(pl.classes,SETTINGS_DEFAULTS.student_plans[i]?.classes||8,1,100)),
   price:clampNum(pl.price,SETTINGS_DEFAULTS.student_plans[i]?.price||0,0,1000000)})),
- billing:{plan:['starter','growth','pro'].includes(r.billing?.plan)?r.billing.plan:'growth',
+ billing:{plan:'standard',
   cycle:r.billing?.cycle==='annual'?'annual':'monthly',currency:String(r.billing?.currency||'INR').toUpperCase().slice(0,3)}}}
 function localSettings(){if(APP_MODE)return null;try{const v=localStorage.getItem(SETTINGS_KEY);return v?JSON.parse(v):null}catch(e){return null}}
 function persistLocalSettings(){if(APP_MODE)return;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(studioSettings))}catch(e){}}
@@ -694,7 +692,7 @@ function settingCards(){const s=studioSettings;return[
 ['whatsapp','WhatsApp & teacher numbers','Studio '+(s.whatsapp.number||'not set')+' · Teacher '+(s.whatsapp.teacher_number||'not set')],
 ['timetable','Timetable & class slots',fmtDays(s.timetable.days)+' · '+s.timetable.slots.map(x=>fmtTime12(x.time)+' '+x.title).join(' · ')],
 ['student_plans','Student plans',s.student_plans.map(x=>x.name+' '+x.classes+' @ ₹'+Number(x.price).toLocaleString('en-IN')).join(' · ')],
-['billing','Billing plan',s.billing.plan[0].toUpperCase()+s.billing.plan.slice(1)+' · '+s.billing.cycle+' · '+s.billing.currency+' · 14-day free trial']]}
+['billing','Standard package','1 teacher · up to 50 students · '+s.billing.cycle+' · '+s.billing.currency+' · 14-day free trial · Meta fees separate']]}
 function renderSettings(){
  $('panel').innerHTML=`<div class="panel-head"><h4>⚙ Studio settings</h4>
  <span class="settings-actions"><span class="pill teal">Teacher-editable</span>
@@ -748,13 +746,12 @@ timetable:`${dayPick('timetable_days',s.timetable.days,'Class days')}
 student_plans:`${s.student_plans.slice(0,3).map((pl,i)=>`<div class="form-row">
  <div class="field"><label>${esc(pl.name)} — classes / month</label><input name="plan${i}_classes" type="number" min="1" max="100" value="${pl.classes}" required></div>
  <div class="field"><label>${esc(pl.name)} — price (₹)</label><input name="plan${i}_price" type="number" min="0" value="${pl.price}" required></div></div>`).join('')}`,
-billing:`<div class="form-row"><div class="field"><label>Plan</label>
- <select name="billing_plan">${['starter','growth','pro'].map(x=>`<option value="${x}" ${s.billing.plan===x?'selected':''}>${x[0].toUpperCase()+x.slice(1)}</option>`).join('')}</select></div>
- <div class="field"><label>Billing cycle</label>
+billing:`<div class="note" style="margin:0 0 14px"><b>Standard package</b> — 1 teacher, up to 50 students. India ₹499/month · Europe €35/month · other countries $39/month. Meta (WhatsApp) message fees are separate.</div>
+ <div class="form-row"><div class="field"><label>Billing cycle</label>
  <select name="billing_cycle"><option value="monthly" ${s.billing.cycle==='monthly'?'selected':''}>Monthly</option>
  <option value="annual" ${s.billing.cycle==='annual'?'selected':''}>Annual — 2 months free</option></select></div></div>
  <div class="field"><label>Currency</label><select name="billing_currency">${['INR','USD','EUR','AED','GBP'].map(x=>`<option ${s.billing.currency===x?'selected':''}>${x}</option>`).join('')}</select>
- <div class="hint">14-day free trial, no card required. Payment reminders + 5-day grace before any pause.</div></div>`,
+ <div class="hint">14-day free trial, no card required. Annual billing: 2 months free. Payment reminders + 5-day grace before any pause.</div></div>`,
 privacy:`${switchField('allow_data_export',s.allow_data_export,'Allow data export','Download students, bookings and payments anytime. Your data stays yours.')}
  <p class="note" style="margin-top:0">Health notes are never sent on WhatsApp. Each studio sees only its own students.</p>`};
  if(group==='all')return Object.values(F).join('<hr style="border:0;border-top:1px dashed #cbd5e1;margin:20px 0">');
@@ -768,7 +765,7 @@ privacy:['Data & privacy','Export and privacy controls for your studio.'],
 whatsapp:['WhatsApp & teacher numbers','The two numbers from setup — change them here anytime.'],
 timetable:['Timetable & class slots','Class days and daily slots. Saving regenerates upcoming classes.'],
 student_plans:['Student plans','Classes per month and price for Plan A, B and C.'],
-billing:['Billing plan','Your ClassBookingOnChat plan, cycle and currency.'],
+billing:['Standard package','1 teacher, up to 50 students — billing cycle and currency.'],
 all:['All studio settings','Every rule in one place — save once, applies everywhere.']};
 function openSettingsEditor(group){editingSetting=group;settingsReturnFocus=document.activeElement;
  const[title,sub]=SETTING_TITLES[group]||SETTING_TITLES.all;
@@ -811,7 +808,7 @@ async function saveSettingsEditor(e){e.preventDefault();const f=new FormData(e.t
   next.student_plans=studioSettings.student_plans.slice(0,3).map((pl,i)=>({name:pl.name,
    classes:Number(f.get('plan'+i+'_classes')),price:Number(f.get('plan'+i+'_price'))}))}
  if(editingSetting==='billing'||editingSetting==='all'){
-  next.billing={plan:f.get('billing_plan'),cycle:f.get('billing_cycle'),currency:f.get('billing_currency')}}
+  next.billing={plan:'standard',cycle:f.get('billing_cycle'),currency:f.get('billing_currency')}}
  studioSettings=normalizeSettings(next);persistLocalSettings();
  closeSettingsEditor();if(current==='settings')renderSettings();
  const btn=$('settingsSaveBtn');btn.disabled=true;
@@ -829,7 +826,7 @@ async function resetDemoSettings(){studioSettings={...SETTINGS_DEFAULTS};
 async function loadScreen(id){current=id;renderTabs();$('panel').innerHTML='<div class="empty">Loading…</div>';
 try{
 if(id==='overview'){let o=await api(API_BASE+'/overview');const demoOv=!APP_MODE&&(o.students||0)<4;if(demoOv)o={...o,students:48,classes:37,bookings:126,revenue:86400};const s=o.studio||{};
-$('consoleTitle').textContent=(s.name||'Demo studio');$('consoleMeta').textContent=`${s.timezone||'Asia/Kolkata'} · ${s.plan||'growth'} plan · ${s.status||'trial'}${s.trial_ends?' · trial ends '+fmtDate(s.trial_ends):''}`;
+$('consoleTitle').textContent=(s.name||'Demo studio');$('consoleMeta').textContent=`${s.timezone||'Asia/Kolkata'} · Standard package · 1 teacher · up to 50 students · ${s.status||'trial'}${s.trial_ends?' · trial ends '+fmtDate(s.trial_ends):''}`;
 $('panel').innerHTML=`<div class="panel-head"><h4>Overview</h4><button class="btn btn-teal btn-small" onclick="loadScreen('overview')">↻ Refresh</button></div>
 ${demoOv?demoBanner('Overview preview.'):''}${APP_MODE&&!o.students&&!o.classes?'<div class="demo-banner"><span class="pill teal">GETTING STARTED</span><span>Finish the <a href="/#setup">2-minute setup</a> (WhatsApp + teacher numbers) to generate your default timetable, then add students or share your WhatsApp booking number. Edit timetable/plans in ⚙ Settings.</span></div>':''}<div class="stat-grid">
 <div class="stat"><small>Active students</small><b>${o.students}</b><p>Across all plans</p></div>
@@ -926,7 +923,7 @@ function collectSetup(){
       country:loc.country,timezone:loc.timezone,language:fieldVal('language')||loc.language},
     whatsapp:{number:fieldVal('whatsapp_number'),teacher_number:fieldVal('teacher_phone'),
       display_name:fieldVal('studio_name')},
-    billing:{plan:'growth',cycle:'monthly',currency:loc.currency},
+    billing:{plan:'standard',cycle:'monthly',currency:loc.currency},
     checklist:setupChecklist||undefined
   }}
 async function submitSetup(){
@@ -941,7 +938,7 @@ async function submitSetup(){
 function applySetupResult(d){
   setupRef=d.ref;setupChecklist=d.checklist;
   $('setupRefOut').textContent=d.ref;$('resumeRef').value=d.ref;
-  $('setupDone').textContent=`✅ ${d.studio?.name||'Your studio'} is created — ${d.classes_created} classes generated for the next 14 days with default timetable & plans, 14-day free trial active. Manage everything privately at ${location.origin}/app — timetable, plans, capacity, demo price, reminders and billing are in ⚙ Settings.`;
+  $('setupDone').textContent=`✅ ${d.studio?.name||'Your studio'} is created — ${d.classes_created} classes generated for the next 14 days with default timetable & plans, 14-day free trial active. Manage everything privately at ${location.origin}/app — timetable, student plans, capacity, demo price, reminders and billing cycle are in ⚙ Settings.`;
   refreshAuthNav();renderChecklist();saveDraft();
   try{history.replaceState(null,'',d.resume_url)}catch(e){}}
 function renderChecklist(){if(!setupChecklist)return;
