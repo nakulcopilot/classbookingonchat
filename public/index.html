@@ -265,7 +265,7 @@ body.app-mode .app-bar{display:block}
 <div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" placeholder="you@studio.com" required></div>
 <div class="field"><label>Create password</label><input name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></div>
 <button class="btn btn-primary" style="width:100%" id="signupBtn">Create my studio — 14-day free trial →</button>
-<p class="note" style="text-align:center">No card required. Next: 4-step setup for your WhatsApp number, timetable and plans. Already have an account? <a href="/login">Log in</a></p>
+<p class="note" style="text-align:center">No card required. Next: just your WhatsApp + teacher numbers — timetable, plans and billing use smart defaults you can edit anytime in ⚙ Settings. Already have an account? <a href="/login">Log in</a></p>
 </form>
 </div></div></section>
 <div class="hero" id="top"><div class="wrap hero-grid">
@@ -331,7 +331,7 @@ body.app-mode .app-bar{display:block}
 <div class="kpis" id="demoKpis"></div>
 <div id="demoClasses"></div>
 </div>
-<p class="note">Demo data only. In production each studio connects its own WhatsApp Business number, timezone, timetable and plans — students only ever see their own bookings and credits.</p>
+<p class="note">Demo data only. In production each studio connects its own WhatsApp Business number — timezone is auto-detected and timetable/plans start with smart defaults, editable in ⚙ Settings. Students only ever see their own bookings and credits.</p>
 <a class="btn btn-teal" href="#console">Open the full studio console ↓</a>
 </div>
 </div>
@@ -346,12 +346,12 @@ body.app-mode .app-bar{display:block}
 </div></section>
 
 <section class="setup-band" id="setup"><div class="wrap">
-<span class="kicker">Self-serve setup</span><h2>Live in about 10 minutes.<br>No dependency on us.</h2>
-<p class="sub">A guided wizard with a screen for every step — simple enough for a first-time studio owner, with validation and a test booking before you go live.</p>
+<span class="kicker">Self-serve setup</span><h2>Set up in about 2 minutes.<br>Just two numbers.</h2>
+<p class="sub">Studio name, your login, WhatsApp number and teacher number — that's it. Country & timezone are auto-detected; timetable, student plans, capacity, demo price, reminders and billing start with sensible defaults and live in your console ⚙ Settings, editable anytime.</p>
 
 <div class="wizard" id="wizard">
 <h3>🚀 Set up your studio</h3>
-<p class="wiz-sub">4 short steps. We create your login, studio, timetable, student plans and 14-day trial instantly — then manage everything privately at <b>/app</b>.</p>
+<p class="wiz-sub">One short form. We create your login, studio and 14-day free trial instantly with default timetable & plans — tweak everything later in <b>/app → ⚙ Settings</b>.</p>
 <div class="resume-row">
 <div class="field"><label>Already started? Resume with your reference</label><input id="resumeRef" placeholder="e.g. CB-AB12CD" autocomplete="off"></div>
 <button type="button" class="btn btn-ghost" onclick="resumeSetup()">Resume setup</button>
@@ -359,80 +359,23 @@ body.app-mode .app-bar{display:block}
 <div class="wiz-steps" id="wizSteps"></div>
 <div class="wiz-progress"><i id="wizBar" style="width:20%"></i></div>
 <form id="setupForm" novalidate>
-<!-- Step 1: Studio -->
+<!-- Minimal setup: studio, login, WhatsApp + teacher numbers only -->
 <div class="wiz-pane" data-pane="1">
 <div class="wiz-grid">
-<div class="field"><label>Studio name *</label><input name="studio_name" placeholder="e.g. Sunrise Pilates Studio" required></div>
-<div class="field"><label>Your name (teacher / owner)</label><input name="owner_name" placeholder="e.g. Neelam Chaudhari"></div>
+<div class="field"><label>Studio name *</label><input name="studio_name" autocomplete="organization" placeholder="e.g. Sunrise Pilates Studio" required></div>
 <div class="field"><label>Email (your login) *</label><input name="email" type="email" autocomplete="email" placeholder="you@studio.com" required></div>
 <div class="field"><label>Create password *</label><input name="account_password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters — for /app login">
 <div class="hint" id="wizPasswordHint">This creates your private studio login. Already signed up? Use the same email + password, or log in first.</div></div>
-<div class="field"><label>City</label><input name="city" placeholder="e.g. Nagpur"></div>
-<div class="field"><label>Country</label><select name="country" id="wizCountry" onchange="countryChanged()">
-<option>India</option><option>France</option><option>UAE</option><option>United States</option><option>United Kingdom</option><option>Other</option></select>
-<div class="hint" id="countryHint">Timezone Asia/Kolkata · English · INR</div></div>
-<div class="field"><label>Studio type</label><select name="studio_type"><option>Pilates</option><option>Yoga</option><option>Fitness / Gym</option><option>Dance</option><option>Other classes</option></select></div>
-</div></div>
-<!-- Step 2: WhatsApp -->
-<div class="wiz-pane" data-pane="2">
-<div class="wiz-grid">
-<div class="field"><label>Studio WhatsApp Business number *</label><input name="whatsapp_number" placeholder="+91 ••••• •••••" required>
+<div class="field"><label>Studio WhatsApp number *</label><input name="whatsapp_number" type="tel" autocomplete="tel" placeholder="+91 ••••• •••••" required>
 <div class="hint">Students message this number to book. It must not be active in the WhatsApp app.</div></div>
-<div class="field"><label>Teacher alert number</label><input name="teacher_phone" placeholder="+91 … (defaults to studio number)">
-<div class="hint">Gets the 1-hour-before class summary with attending names.</div></div>
-<div class="field"><label>Display name on WhatsApp</label><input name="display_name" placeholder="e.g. Sunrise Pilates"></div>
+<div class="field"><label>Teacher number *</label><input name="teacher_phone" type="tel" autocomplete="tel" placeholder="+91 …" required>
+<div class="hint">Gets the class summary with attending names before each class.</div></div>
 </div>
-<label style="margin-top:8px">Before connecting, confirm:</label>
-<div class="checks">
-<label><input type="checkbox" name="dedicated_number"> Dedicated number for the studio</label>
-<label><input type="checkbox" name="meta_ready"> I have a Facebook / Meta business account</label>
-</div>
-<p class="note">Next after setup: Meta Embedded Signup verifies this number with an OTP and approves the display name — webhook and templates connect automatically. Your number and data stay yours.</p>
-</div>
-<!-- Step 3: Timetable & plans -->
-<div class="wiz-pane" data-pane="3">
-<label>Class days</label>
-<div class="checks" id="dayChecks">
-<label><input type="checkbox" name="day" value="1" checked> Mon</label>
-<label><input type="checkbox" name="day" value="2" checked> Tue</label>
-<label><input type="checkbox" name="day" value="3" checked> Wed</label>
-<label><input type="checkbox" name="day" value="4" checked> Thu</label>
-<label><input type="checkbox" name="day" value="5" checked> Fri</label>
-<label><input type="checkbox" name="day" value="6"> Sat</label>
-<label><input type="checkbox" name="day" value="0"> Sun</label>
-</div>
-<label style="margin-top:14px">Daily class slots</label>
-<div class="checks" id="slotChecks">
-<label><input type="checkbox" name="slot" value="08:00|Mat Pilates" checked> 8:00 AM Mat</label>
-<label><input type="checkbox" name="slot" value="09:30|Reformer" checked> 9:30 AM Reformer</label>
-<label><input type="checkbox" name="slot" value="17:00|Mat Pilates" checked> 5:00 PM Mat</label>
-<label><input type="checkbox" name="slot" value="19:00|Reformer" checked> 7:00 PM Reformer</label>
-</div>
-<div class="wiz-grid" style="margin-top:14px">
-<div class="field"><label>Max students per class</label><input name="capacity" type="number" min="1" max="50" value="6"></div>
-<div class="field"><label>Demo class price (₹, 0 = free)</label><input name="demo_price" type="number" min="0" value="0"></div>
-</div>
-<label style="margin-top:10px">Student plans (classes / month · price ₹)</label>
-<div class="wiz-grid" style="grid-template-columns:repeat(3,1fr)">
-<div class="field"><label>Plan A</label><div style="display:flex;gap:8px"><input name="planA_classes" type="number" value="8" min="1"><input name="planA_price" type="number" value="3000" min="0"></div></div>
-<div class="field"><label>Plan B</label><div style="display:flex;gap:8px"><input name="planB_classes" type="number" value="12" min="1"><input name="planB_price" type="number" value="5000" min="0"></div></div>
-<div class="field"><label>Plan C</label><div style="display:flex;gap:8px"><input name="planC_classes" type="number" value="20" min="1"><input name="planC_price" type="number" value="8000" min="0"></div></div>
-</div>
-<p class="note">We generate the next 14 days of classes from this timetable. Cancellation cutoff 1 hour, carryforward up to 3 credits — editable later in Settings.</p>
-</div>
-<!-- Step 4: Billing -->
-<div class="wiz-pane" data-pane="4">
-<label>Choose your plan — 14-day free trial, no card required</label>
-<div class="plan-pick" id="planPick" style="margin-top:10px"></div>
-<div class="wiz-grid" style="margin-top:16px">
-<div class="field"><label>Billing cycle</label><select name="cycle" id="wizCycle" onchange="renderSummary()"><option value="monthly">Monthly</option><option value="annual">Annual — 2 months free</option></select></div>
-<div class="field"><label>Currency</label><select name="billing_currency" id="wizCurrency" onchange="renderPlanPick();renderSummary()"><option>INR</option><option>USD</option><option>EUR</option><option>AED</option><option>GBP</option></select></div>
-</div>
-<div class="summary-box" id="setupSummary"></div>
+<p class="note" id="countryHint">🌍 Country & timezone auto-detected. Defaults applied: Mon–Fri classes 8 AM / 9:30 AM / 5 PM / 7 PM, max 6 per class, Plan A/B/C ₹3,000/₹5,000/₹8,000, free demo, reminders on — all editable in ⚙ Settings. Next, Meta verifies your WhatsApp number with an OTP; your number and data stay yours.</p>
 <div class="checks" style="margin-top:14px"><label><input type="checkbox" name="agree" id="wizAgree"> I agree to the trial terms; payment reminders + 5-day grace before any pause</label></div>
 </div>
-<!-- Step 5: Done / checklist -->
-<div class="wiz-pane" data-pane="5">
+<!-- Done / checklist -->
+<div class="wiz-pane" data-pane="2">
 <div class="ref-box"><small style="color:var(--muted);font-weight:800">YOUR SETUP REFERENCE — SAVE IT</small><br><b id="setupRefOut">—</b>
 <div style="margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
 <button type="button" class="btn btn-ghost btn-small" onclick="copyResume()">📋 Copy resume link</button>
@@ -446,6 +389,7 @@ body.app-mode .app-bar{display:block}
 <button type="button" class="btn btn-ghost btn-small" onclick="markChecklist('whatsapp_connected')">✓ WhatsApp connected in Meta</button>
 <button type="button" class="btn btn-ghost btn-small" onclick="markChecklist('go_live')">🚀 Mark go-live</button>
 </div>
+<p class="note">Want different class times, plans, capacity, demo price or reminders? Open <b>/app → ⚙ Settings</b> and tap the gear on any card.</p>
 </div>
 <div class="wiz-err" id="wizErr"></div>
 <div class="wiz-nav">
@@ -459,7 +403,7 @@ body.app-mode .app-bar{display:block}
 
 <section id="trial"><div class="wrap lead-grid">
 <div><span class="kicker">Start free</span><h2>Your first WhatsApp booking could be tomorrow.</h2>
-<p class="sub">Tell us about your studio and we'll set up your 14-day trial workspace with demo data, your timetable and plans — then connect your WhatsApp number when you're ready.</p>
+<p class="sub">Just your studio name and WhatsApp number to start — defaults handle timetable and plans, and everything is editable later in ⚙ Settings.</p>
 <div class="grid" style="margin-top:24px;gap:12px">
 <div class="card" style="padding:16px 20px"><b>✓ No card required</b> &nbsp;<span style="color:var(--muted)">for the trial</span></div>
 <div class="card" style="padding:16px 20px"><b>✓ Your own WhatsApp number</b> &nbsp;<span style="color:var(--muted)">— never shared with other studios</span></div>
@@ -469,14 +413,7 @@ body.app-mode .app-bar{display:block}
 <h3 style="margin-top:0;font-size:20px">Book your free trial</h3>
 <form onsubmit="lead(event)">
 <div class="field"><label>Studio name</label><input name="name" placeholder="e.g. Sunrise Pilates Studio" required></div>
-<div class="form-row">
 <div class="field"><label>Your WhatsApp number</label><input name="phone" placeholder="+91 …" required></div>
-<div class="field"><label>City</label><input name="city" placeholder="City"></div>
-</div>
-<div class="form-row">
-<div class="field"><label>Studio type</label><select name="type"><option>Pilates</option><option>Yoga</option><option>Fitness / Gym</option><option>Dance</option><option>Other classes</option></select></div>
-<div class="field"><label>Plan</label><select name="plan"><option>Starter</option><option selected>Growth</option><option>Pro</option></select></div>
-</div>
 <button class="btn btn-primary" style="width:100%">Create my trial & open setup →</button>
 <div class="success" id="leadOut"></div>
 </form></div>
@@ -570,9 +507,9 @@ renderPricing();
 
 /* ---------- Setup screenshots (illustrated screens) ---------- */
 const SETUP=[
-{t:'Create your studio',d:'Name, country, timezone and language — sensible defaults pre-filled.',ui:'<div class="mock-line teal"></div><div class="mock-line"></div><div class="mock-line short"></div><span class="mock-btn">Continue →</span>'},
-{t:'Connect WhatsApp',d:'Meta Embedded Signup: log in, pick your business, verify your number with OTP. Webhook connects automatically.',ui:'<div class="mock-chat white">Meta · Choose WhatsApp number</div><div class="mock-chat">✓ Number verified</div><span class="mock-btn">Connect</span>'},
-{t:'Add timetable & plans',d:'Class slots, capacity, Plan A/B/C pricing, cancellation and carryforward rules.',ui:'<div class="mock-line"></div><div class="mock-line teal"></div><div class="mock-line short"></div><span class="mock-btn">Save timetable</span>'},
+{t:'Create your studio',d:'Studio name + login only. Country, timezone and language auto-detected.',ui:'<div class="mock-line teal"></div><div class="mock-line"></div><div class="mock-line short"></div><span class="mock-btn">Continue →</span>'},
+{t:'Add two numbers',d:'Studio WhatsApp number + teacher number. Meta then verifies with OTP; webhook connects automatically.',ui:'<div class="mock-chat white">Meta · Choose WhatsApp number</div><div class="mock-chat">✓ Number verified</div><span class="mock-btn">Connect</span>'},
+{t:'Defaults, then ⚙ Settings',d:'Timetable, plans, capacity and reminders start with smart defaults — edit anytime with the gear in your console.',ui:'<div class="mock-line"></div><div class="mock-line teal"></div><div class="mock-line short"></div><span class="mock-btn">⚙ Settings</span>'},
 {t:'Send a test “hi”',d:'Message your studio number and book a test class exactly like a student would.',ui:'<div class="mock-chat white">hi</div><div class="mock-chat">Hi Priya! 👋 Book a class · My bookings · Credits left</div>'},
 {t:'Check your console',d:'See the booking, credits and teacher alert appear instantly in your dashboard.',ui:'<div class="mock-line teal"></div><div class="mock-line"></div><div class="mock-chat">🔔 5 PM Mat Pilates · 4 attending</div>'},
 {t:'Go live & share',d:'Share your booking number on Instagram, Google and your studio door. Billing autopilot handles renewals.',ui:'<div class="mock-chat white">Book on WhatsApp →</div><div class="mock-line short"></div><span class="mock-btn">Share link</span>'}];
@@ -610,9 +547,8 @@ async function lead(e){e.preventDefault();const f=new FormData(e.target);const b
 const data=Object.fromEntries(f);
 try{try{await api('/api/leads',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)})}catch(e){}
 const wf=wizForm();wf.elements.studio_name.value=data.name||'';wf.elements.whatsapp_number.value=data.phone||'';
-wf.elements.city.value=data.city||'';if(data.type)wf.elements.studio_type.value=data.type;
-const planMap={Starter:'starter',Growth:'growth',Pro:'pro'};startSetup(planMap[data.plan]||'growth');saveDraft();
-const out=$('leadOut');out.style.display='block';out.textContent='✅ Details saved — finish the 4-step setup above to create your studio, timetable and trial.';
+startSetup();saveDraft();
+const out=$('leadOut');out.style.display='block';out.textContent='✅ Details saved — add your email, password and teacher number above to create your studio and trial.';
 toast('Opening setup wizard…');document.getElementById('setup').scrollIntoView({behavior:'smooth'})}
 catch(err){toast('Could not start setup — please retry')}finally{btn.disabled=false;btn.textContent='Create my trial & open setup →'}}
 
@@ -674,9 +610,14 @@ function setSchedRange(r){schedRange=r;renderSchedule()}
 
 /* ---------- Editable studio settings (demo) ---------- */
 const SETTINGS_KEY='cboc_demo_settings_v1';
+const DEFAULT_SLOTS=[{title:'Mat Pilates',time:'08:00'},{title:'Reformer',time:'09:30'},{title:'Mat Pilates',time:'17:00'},{title:'Reformer',time:'19:00'}];
 const SETTINGS_DEFAULTS={demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,
 student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,
-class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true};
+class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true,
+whatsapp:{number:'',teacher_number:'',display_name:''},
+timetable:{days:[1,2,3,4,5],capacity:6,generate_days:14,slots:DEFAULT_SLOTS.map(x=>({...x,capacity:6,days:[1,2,3,4,5]}))},
+student_plans:[{name:'Plan A',classes:8,price:3000},{name:'Plan B',classes:12,price:5000},{name:'Plan C',classes:20,price:8000}],
+billing:{plan:'growth',cycle:'monthly',currency:'INR'}};
 let studioSettings={...SETTINGS_DEFAULTS};
 let editingSetting=null,settingsReturnFocus=null;
 const DAY_NAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -694,7 +635,19 @@ function normalizeSettings(raw={}){const r=(raw&&typeof raw==='object')?raw:{};
  class_capacity:Math.round(clampNum(r.class_capacity??r.capacity,6,1,50)),
  plan_ab_days:normDays(r.plan_ab_days,SETTINGS_DEFAULTS.plan_ab_days),
  plan_c_days:normDays(r.plan_c_days,SETTINGS_DEFAULTS.plan_c_days),
- allow_data_export:r.allow_data_export!==false&&r.allow_data_export!=='false'}}
+ allow_data_export:r.allow_data_export!==false&&r.allow_data_export!=='false',
+ whatsapp:{number:String(r.whatsapp?.number||''),teacher_number:String(r.whatsapp?.teacher_number||''),display_name:String(r.whatsapp?.display_name||'')},
+ timetable:(()=>{const t=r.timetable||{};const days=normDays(t.days,SETTINGS_DEFAULTS.timetable.days);
+  const slots=(Array.isArray(t.slots)&&t.slots.length?t.slots:DEFAULT_SLOTS).slice(0,8).map((sl,i)=>({
+   title:String(sl.title||DEFAULT_SLOTS[i%4].title),time:/^\d{1,2}:\d{2}$/.test(sl.time||'')?String(sl.time).padStart(5,'0'):DEFAULT_SLOTS[i%4].time,
+   capacity:Math.round(clampNum(sl.capacity,6,1,50)),days:normDays(sl.days,days)}));
+  return{days,capacity:Math.round(clampNum(t.capacity,6,1,50)),generate_days:Math.round(clampNum(t.generate_days,14,1,31)),slots}})(),
+ student_plans:(Array.isArray(r.student_plans)&&r.student_plans.length?r.student_plans:SETTINGS_DEFAULTS.student_plans).slice(0,6).map((pl,i)=>({
+  name:String(pl.name||SETTINGS_DEFAULTS.student_plans[i]?.name||('Plan '+(i+1))),
+  classes:Math.round(clampNum(pl.classes,SETTINGS_DEFAULTS.student_plans[i]?.classes||8,1,100)),
+  price:clampNum(pl.price,SETTINGS_DEFAULTS.student_plans[i]?.price||0,0,1000000)})),
+ billing:{plan:['starter','growth','pro'].includes(r.billing?.plan)?r.billing.plan:'growth',
+  cycle:r.billing?.cycle==='annual'?'annual':'monthly',currency:String(r.billing?.currency||'INR').toUpperCase().slice(0,3)}}}
 function localSettings(){if(APP_MODE)return null;try{const v=localStorage.getItem(SETTINGS_KEY);return v?JSON.parse(v):null}catch(e){return null}}
 function persistLocalSettings(){if(APP_MODE)return;try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(studioSettings))}catch(e){}}
 const fmtTime12=t=>{const[h,m]=String(t||'19:00').split(':').map(Number);if(!Number.isFinite(h))return'7:00 PM';
@@ -707,7 +660,11 @@ function settingCards(){const s=studioSettings;return[
 ['carryforward','Carryforward','Up to '+s.carryforward_max+' unused credit'+(s.carryforward_max===1?'':'s')+' carry to next month'],
 ['reminders','Reminders','Student: previous evening '+fmtTime12(s.student_reminder_evening_time)+' + '+fmtHours(s.student_reminder_hours_before)+' before · Teacher: '+fmtHours(s.teacher_alert_hours_before)+' before'],
 ['capacity','Class capacity & plan days','Max '+s.class_capacity+' per class · Plan A/B '+fmtDays(s.plan_ab_days)+' · Plan C '+fmtDays(s.plan_c_days)],
-['privacy','Data & privacy','Postgres source of truth · export '+(s.allow_data_export?'anytime':'disabled')+' · no health notes on WhatsApp']]}
+['privacy','Data & privacy','Postgres source of truth · export '+(s.allow_data_export?'anytime':'disabled')+' · no health notes on WhatsApp'],
+['whatsapp','WhatsApp & teacher numbers','Studio '+(s.whatsapp.number||'not set')+' · Teacher '+(s.whatsapp.teacher_number||'not set')],
+['timetable','Timetable & class slots',fmtDays(s.timetable.days)+' · '+s.timetable.slots.map(x=>fmtTime12(x.time)+' '+x.title).join(' · ')],
+['student_plans','Student plans',s.student_plans.map(x=>x.name+' '+x.classes+' @ ₹'+Number(x.price).toLocaleString('en-IN')).join(' · ')],
+['billing','Billing plan',s.billing.plan[0].toUpperCase()+s.billing.plan.slice(1)+' · '+s.billing.cycle+' · '+s.billing.currency+' · 14-day free trial']]}
 function renderSettings(){
  $('panel').innerHTML=`<div class="panel-head"><h4>⚙ Studio settings</h4>
  <span class="settings-actions"><span class="pill teal">Teacher-editable</span>
@@ -745,6 +702,29 @@ capacity:`<div class="field"><label>Max students per class</label>
  <input name="class_capacity" type="number" min="1" max="50" step="1" value="${s.class_capacity}" required></div>
  ${dayPick('plan_ab_days',s.plan_ab_days,'Plan A / B class days')}
  ${dayPick('plan_c_days',s.plan_c_days,'Plan C class days')}`,
+whatsapp:`<div class="field"><label>Studio WhatsApp number</label>
+ <input name="whatsapp_number" type="tel" value="${esc(s.whatsapp.number)}" placeholder="+91 …" required>
+ <div class="hint">Students message this number to book.</div></div>
+ <div class="field"><label>Teacher number</label>
+ <input name="teacher_number" type="tel" value="${esc(s.whatsapp.teacher_number)}" placeholder="+91 …" required>
+ <div class="hint">Gets the class summary before each class.</div></div>
+ <div class="field"><label>Display name on WhatsApp</label>
+ <input name="display_name" value="${esc(s.whatsapp.display_name)}" placeholder="e.g. Sunrise Pilates"></div>`,
+timetable:`${dayPick('timetable_days',s.timetable.days,'Class days')}
+ <div class="field"><label>Daily class slots</label><div class="day-pick">${DEFAULT_SLOTS.map(sl=>{
+  const on=s.timetable.slots.some(x=>x.time===sl.time&&x.title===sl.title);
+  return`<label><input type="checkbox" name="timetable_slot" value="${sl.time}|${sl.title}" ${on?'checked':''}>${fmtTime12(sl.time)} ${sl.title}</label>`}).join('')}</div>
+ <div class="hint">Saving regenerates the next 14 days of classes from this timetable.</div></div>`,
+student_plans:`${s.student_plans.slice(0,3).map((pl,i)=>`<div class="form-row">
+ <div class="field"><label>${esc(pl.name)} — classes / month</label><input name="plan${i}_classes" type="number" min="1" max="100" value="${pl.classes}" required></div>
+ <div class="field"><label>${esc(pl.name)} — price (₹)</label><input name="plan${i}_price" type="number" min="0" value="${pl.price}" required></div></div>`).join('')}`,
+billing:`<div class="form-row"><div class="field"><label>Plan</label>
+ <select name="billing_plan">${['starter','growth','pro'].map(x=>`<option value="${x}" ${s.billing.plan===x?'selected':''}>${x[0].toUpperCase()+x.slice(1)}</option>`).join('')}</select></div>
+ <div class="field"><label>Billing cycle</label>
+ <select name="billing_cycle"><option value="monthly" ${s.billing.cycle==='monthly'?'selected':''}>Monthly</option>
+ <option value="annual" ${s.billing.cycle==='annual'?'selected':''}>Annual — 2 months free</option></select></div></div>
+ <div class="field"><label>Currency</label><select name="billing_currency">${['INR','USD','EUR','AED','GBP'].map(x=>`<option ${s.billing.currency===x?'selected':''}>${x}</option>`).join('')}</select>
+ <div class="hint">14-day free trial, no card required. Payment reminders + 5-day grace before any pause.</div></div>`,
 privacy:`${switchField('allow_data_export',s.allow_data_export,'Allow data export','Download students, bookings and payments anytime. Your data stays yours.')}
  <p class="note" style="margin-top:0">Health notes are never sent on WhatsApp. Each studio sees only its own students.</p>`};
  if(group==='all')return Object.values(F).join('<hr style="border:0;border-top:1px dashed #cbd5e1;margin:20px 0">');
@@ -755,6 +735,10 @@ carryforward:['Carryforward','How many unused credits survive into next month.']
 reminders:['Reminders & teacher alert','When students are reminded and when you get the class summary.'],
 capacity:['Capacity & plan days','Seats per class and which days each plan can book.'],
 privacy:['Data & privacy','Export and privacy controls for your studio.'],
+whatsapp:['WhatsApp & teacher numbers','The two numbers from setup — change them here anytime.'],
+timetable:['Timetable & class slots','Class days and daily slots. Saving regenerates upcoming classes.'],
+student_plans:['Student plans','Classes per month and price for Plan A, B and C.'],
+billing:['Billing plan','Your ClassBookingOnChat plan, cycle and currency.'],
 all:['All studio settings','Every rule in one place — save once, applies everywhere.']};
 function openSettingsEditor(group){editingSetting=group;settingsReturnFocus=document.activeElement;
  const[title,sub]=SETTING_TITLES[group]||SETTING_TITLES.all;
@@ -781,6 +765,23 @@ async function saveSettingsEditor(e){e.preventDefault();const f=new FormData(e.t
   next.plan_ab_days=f.getAll('plan_ab_days').map(Number);
   next.plan_c_days=f.getAll('plan_c_days').map(Number);
   if(!next.plan_ab_days.length||!next.plan_c_days.length){toast('Pick at least one day for each plan');return false}}
+ if(editingSetting==='whatsapp'||editingSetting==='all'){
+  next.whatsapp={number:String(f.get('whatsapp_number')||'').trim(),teacher_number:String(f.get('teacher_number')||'').trim(),
+   display_name:String(f.get('display_name')||'').trim()};
+  if(!/^\+?\d{8,15}$/.test(next.whatsapp.number.replace(/[\s()-]/g,''))||
+     !/^\+?\d{8,15}$/.test(next.whatsapp.teacher_number.replace(/[\s()-]/g,''))){
+   toast('Enter WhatsApp and teacher numbers with country code');return false}}
+ if(editingSetting==='timetable'||editingSetting==='all'){
+  const days=f.getAll('timetable_days').map(Number);
+  const slots=f.getAll('timetable_slot').map(v=>{const[time,title]=String(v).split('|');
+   return{time,title,capacity:next.class_capacity,days}});
+  if(!days.length||!slots.length){toast('Pick at least one class day and one slot');return false}
+  next.timetable={days,slots,capacity:next.class_capacity,generate_days:14}}
+ if(editingSetting==='student_plans'||editingSetting==='all'){
+  next.student_plans=studioSettings.student_plans.slice(0,3).map((pl,i)=>({name:pl.name,
+   classes:Number(f.get('plan'+i+'_classes')),price:Number(f.get('plan'+i+'_price'))}))}
+ if(editingSetting==='billing'||editingSetting==='all'){
+  next.billing={plan:f.get('billing_plan'),cycle:f.get('billing_cycle'),currency:f.get('billing_currency')}}
  studioSettings=normalizeSettings(next);persistLocalSettings();
  closeSettingsEditor();if(current==='settings')renderSettings();
  const btn=$('settingsSaveBtn');btn.disabled=true;
@@ -800,7 +801,7 @@ try{
 if(id==='overview'){let o=await api(API_BASE+'/overview');const demoOv=!APP_MODE&&(o.students||0)<4;if(demoOv)o={...o,students:48,classes:37,bookings:126,revenue:86400};const s=o.studio||{};
 $('consoleTitle').textContent=(s.name||'Demo studio');$('consoleMeta').textContent=`${s.timezone||'Asia/Kolkata'} · ${s.plan||'growth'} plan · ${s.status||'trial'}${s.trial_ends?' · trial ends '+fmtDate(s.trial_ends):''}`;
 $('panel').innerHTML=`<div class="panel-head"><h4>Overview</h4><button class="btn btn-teal btn-small" onclick="loadScreen('overview')">↻ Refresh</button></div>
-${demoOv?demoBanner('Overview preview.'):''}${APP_MODE&&!o.students&&!o.classes?'<div class="demo-banner"><span class="pill teal">GETTING STARTED</span><span>Finish the <a href="/#setup">4-step setup</a> to generate your timetable, then add students or share your WhatsApp booking number.</span></div>':''}<div class="stat-grid">
+${demoOv?demoBanner('Overview preview.'):''}${APP_MODE&&!o.students&&!o.classes?'<div class="demo-banner"><span class="pill teal">GETTING STARTED</span><span>Finish the <a href="/#setup">2-minute setup</a> (WhatsApp + teacher numbers) to generate your default timetable, then add students or share your WhatsApp booking number. Edit timetable/plans in ⚙ Settings.</span></div>':''}<div class="stat-grid">
 <div class="stat"><small>Active students</small><b>${o.students}</b><p>Across all plans</p></div>
 <div class="stat"><small>Upcoming classes</small><b>${o.classes}</b><p>Seats enforced in Postgres</p></div>
 <div class="stat"><small>Bookings</small><b>${o.bookings}</b><p>Booked via WhatsApp & console</p></div>
@@ -845,90 +846,64 @@ try{await api(API_BASE+'/students',{method:'POST',headers:{'Content-Type':'appli
 async function addBooking(e){e.preventDefault();const f=new FormData(e.target);const data=Object.fromEntries(f);data.class_id=Number(data.class_id);
 try{await api(API_BASE+'/bookings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});toast('Seat booked ✓');loadScreen('bookings');refreshDemo()}catch(err){toast(err.message==='Class full'?'That class is full — waitlist offered on WhatsApp':err.message)}return false}
 
-/* ---------- Active setup wizard ---------- */
-const WIZ_LABELS=['1 · Studio','2 · WhatsApp','3 · Timetable & plans','4 · Billing','5 · Checklist'];
-const COUNTRY_UI={India:{tz:'Asia/Kolkata',lang:'English',cur:'INR'},France:{tz:'Europe/Paris',lang:'Français',cur:'EUR'},UAE:{tz:'Asia/Dubai',lang:'English',cur:'AED'},'United States':{tz:'America/New_York',lang:'English',cur:'USD'},'United Kingdom':{tz:'Europe/London',lang:'English',cur:'GBP'},Other:{tz:'UTC',lang:'English',cur:'USD'}};
+/* ---------- Minimal setup: studio, login, WhatsApp + teacher numbers ---------- */
+const WIZ_LABELS=['1 · Your studio','2 · Done ✓'];
+const TZ_COUNTRY={'Asia/Kolkata':{country:'India',lang:'en',cur:'INR'},'Europe/Paris':{country:'France',lang:'fr',cur:'EUR'},
+'Asia/Dubai':{country:'UAE',lang:'en',cur:'AED'},'Europe/London':{country:'United Kingdom',lang:'en',cur:'GBP'}};
+function autoLocale(){
+  const tz=(Intl.DateTimeFormat().resolvedOptions().timeZone)||'Asia/Kolkata';
+  const known=TZ_COUNTRY[tz];
+  if(known)return{country:known.country,timezone:tz,language:known.lang,currency:known.cur};
+  if(tz.startsWith('America/'))return{country:'United States',timezone:tz,language:'en',currency:'USD'};
+  return{country:'India',timezone:tz,language:'en',currency:'INR'};}
 let wizStep=1,wizMax=1,setupRef=null,setupChecklist=null;
 const wizForm=()=>$('setupForm');
 function renderWizSteps(){$('wizSteps').innerHTML=WIZ_LABELS.map((l,i)=>{const n=i+1;return`<button type="button" class="${n===wizStep?'on':n<wizStep?'done':''}" onclick="wizGo(${n})">${n<wizStep?'✓ ':''}${l}</button>`}).join('');
-$('wizBar').style.width=(wizStep/5*100)+'%';
+$('wizBar').style.width=(wizStep/2*100)+'%';
 document.querySelectorAll('.wiz-pane').forEach(p=>p.classList.toggle('on',+p.dataset.pane===wizStep));
 $('wizBack').style.visibility=wizStep===1?'hidden':'visible';
-$('wizNext').textContent=wizStep===4?'Create my studio & start trial 🚀':wizStep===5?'Save & update checklist':'Continue →';
-if(wizStep===4){renderPlanPick();renderSummary()}}
-function wizGo(n){if(n<1||n>5)return;if(n>wizMax&&n!==wizStep+1){toast('Complete this step first');return}wizStep=n;wizMax=Math.max(wizMax,n);hideWizErr();renderWizSteps();
+$('wizNext').textContent=wizStep===1?'Create my studio & start free trial 🚀':'Save & update checklist';
+const loc=autoLocale();const hint=$('countryHint');
+if(hint&&wizStep===1)hint.innerHTML=`🌍 Auto-detected: <b>${esc(loc.country)}</b> · ${esc(loc.timezone)} · ${esc(loc.currency)}. Defaults applied: Mon–Fri classes 8 AM / 9:30 AM / 5 PM / 7 PM, max 6 per class, Plan A/B/C ₹3,000/₹5,000/₹8,000, free demo, reminders on — all editable in ⚙ Settings. Next, Meta verifies your WhatsApp number with an OTP; your number and data stay yours.`}
+function wizGo(n){if(n<1||n>2)return;if(n>wizMax&&n!==wizStep+1){toast('Complete setup first');return}wizStep=n;wizMax=Math.max(wizMax,n);hideWizErr();renderWizSteps();
 document.getElementById('wizard').scrollIntoView({behavior:'smooth',block:'start'})}
 function showWizErr(msg){const e=$('wizErr');e.textContent=msg;e.classList.add('show')}
 function hideWizErr(){$('wizErr').classList.remove('show')}
 function fieldVal(name){const el=wizForm().elements[name];return el?el.value.trim():''}
 function markInvalid(name,bad){const el=wizForm().elements[name];if(el)el.classList.toggle('invalid',!!bad);return !bad}
-function validateStep(step){
-  hideWizErr();let ok=true,msg='';
-  if(step===1){ok=markInvalid('studio_name',fieldVal('studio_name').length<2)&&ok;
-    const em=fieldVal('email');ok=markInvalid('email',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))&&ok;
-    const pw=fieldVal('account_password');
-    ok=markInvalid('account_password',!currentUser&&pw.length<8)&&ok;
-    if(!ok)msg=currentUser?'Please add your studio name and a valid email.':'Please add studio name, your login email and a password (8+ characters) — this creates your private /app console.'}
-  if(step===2){const p=fieldVal('whatsapp_number').replace(/[\s()-]/g,'');
-    ok=markInvalid('whatsapp_number',!/^\+?\d{8,15}$/.test(p))&&ok;
-    const t=fieldVal('teacher_phone').replace(/[\s()-]/g,'');
-    ok=markInvalid('teacher_phone',t&&!/^\+?\d{8,15}$/.test(t))&&ok;
-    if(!ok)msg='Enter the studio WhatsApp number with country code, e.g. +91 ••••• •••••.'}
-  if(step===3){const days=wizForm().querySelectorAll('input[name=day]:checked').length;
-    const slots=wizForm().querySelectorAll('input[name=slot]:checked').length;
-    if(!days||!slots){ok=false;msg='Pick at least one class day and one daily slot.'}}
-  if(step===4&&!$('wizAgree').checked){ok=false;msg='Please agree to the trial terms to continue.'}
-  if(!ok)showWizErr(msg);return ok}
+function validateStep(){
+  hideWizErr();let ok=true;
+  ok=markInvalid('studio_name',fieldVal('studio_name').length<2)&&ok;
+  ok=markInvalid('email',!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(fieldVal('email')))&&ok;
+  ok=markInvalid('account_password',!currentUser&&fieldVal('account_password').length<8)&&ok;
+  const phoneOk=v=>/^\+?\d{8,15}$/.test(v.replace(/[\s()-]/g,''));
+  ok=markInvalid('whatsapp_number',!phoneOk(fieldVal('whatsapp_number')))&&ok;
+  ok=markInvalid('teacher_phone',!phoneOk(fieldVal('teacher_phone')))&&ok;
+  if(ok&&!$('wizAgree').checked){ok=false;showWizErr('Please agree to the trial terms to continue.');return false}
+  if(!ok)showWizErr(currentUser
+    ?'Please add studio name, a valid email, WhatsApp number and teacher number (with country code).'
+    :'Please add studio name, login email, password (8+ characters), WhatsApp number and teacher number (with country code).');
+  return ok}
 async function wizNextStep(){
-  if(wizStep<4){if(!validateStep(wizStep))return;saveDraft();wizGo(wizStep+1);return}
-  if(wizStep===4&&!validateStep(4))return;
+  if(wizStep===1&&!validateStep())return;
   await submitSetup()}
-function countryChanged(){const c=$('wizCountry').value;const d=COUNTRY_UI[c]||COUNTRY_UI.Other;
-  $('countryHint').textContent=`Timezone ${d.tz} · ${d.lang} · ${d.cur}`;
-  const cur=$('wizCurrency');if([...cur.options].some(o=>o.value===d.cur))cur.value=d.cur;renderPlanPick();renderSummary()}
-function selectedPlan(){const el=wizForm().querySelector('input[name=billing_plan]:checked');return el?el.value:'growth'}
-function planPrice(plan){const p=PLANS.find(x=>x.name.toLowerCase()===plan)||PLANS[1];
-  return $('wizCurrency').value==='INR'?{amt:p.inr,sym:'₹'}:{amt:p.usd,sym:'$'}}
-function renderPlanPick(){const cur=selectedPlan();
-  $('planPick').innerHTML=PLANS.map(p=>{const id=p.name.toLowerCase();const pr=planPrice(id);
-  return`<label><input type="radio" name="billing_plan" value="${id}" ${id===cur?'checked':''} onchange="renderSummary()"> <b>${p.name}</b>${p.pop?' ⭐':''}
-  <span class="pp">${pr.sym}${pr.amt.toLocaleString('en-IN')}<small>/month</small></span><small>${p.tag}</small></label>`}).join('')}
 function collectSetup(){
-  const f=wizForm();const country=$('wizCountry').value;const d=COUNTRY_UI[country]||COUNTRY_UI.Other;
-  const days=[...f.querySelectorAll('input[name=day]:checked')].map(x=>+x.value);
-  const slots=[...f.querySelectorAll('input[name=slot]:checked')].map(x=>{const[time,title]=x.value.split('|');
-    return{time,title,capacity:+fieldVal('capacity')||6,days}});
+  const loc=autoLocale();
   return{
     ref:setupRef||undefined,
-    account:{name:fieldVal('owner_name'),email:fieldVal('email'),password:fieldVal('account_password')},
-    studio:{name:fieldVal('studio_name'),owner_name:fieldVal('owner_name'),email:fieldVal('email'),city:fieldVal('city'),
-      country,timezone:d.tz,language:d.lang==='Français'?'fr':'en',type:fieldVal('studio_type')},
-    whatsapp:{number:fieldVal('whatsapp_number'),teacher_number:fieldVal('teacher_phone')||fieldVal('whatsapp_number'),
-      display_name:fieldVal('display_name')||fieldVal('studio_name'),
-      dedicated_number:f.elements.dedicated_number.checked,meta_ready:f.elements.meta_ready.checked},
-    timetable:{days,slots,capacity:+fieldVal('capacity')||6,generate_days:14},
-    student_plans:[
-      {name:'Plan A',classes:+fieldVal('planA_classes')||8,price:+fieldVal('planA_price')||0},
-      {name:'Plan B',classes:+fieldVal('planB_classes')||12,price:+fieldVal('planB_price')||0},
-      {name:'Plan C',classes:+fieldVal('planC_classes')||20,price:+fieldVal('planC_price')||0}],
-    billing:{plan:selectedPlan(),cycle:$('wizCycle').value,currency:$('wizCurrency').value},
-    rules:{demo_price:+fieldVal('demo_price')||0,cancel_cutoff_hours:1,carryforward_max:3},
+    account:{name:'',email:fieldVal('email'),password:fieldVal('account_password')},
+    studio:{name:fieldVal('studio_name'),email:fieldVal('email'),
+      country:loc.country,timezone:loc.timezone,language:loc.language},
+    whatsapp:{number:fieldVal('whatsapp_number'),teacher_number:fieldVal('teacher_phone'),
+      display_name:fieldVal('studio_name')},
+    billing:{plan:'growth',cycle:'monthly',currency:loc.currency},
     checklist:setupChecklist||undefined
   }}
-function renderSummary(){const d=collectSetup();const pr=planPrice(d.billing.plan);
-  const cycleAmt=d.billing.cycle==='annual'?pr.amt*10:pr.amt;
-  $('setupSummary').innerHTML=
-  `<div><span>Studio</span><b>${esc(d.studio.name||'—')} · ${esc(d.studio.city||d.studio.country)}</b></div>
-   <div><span>WhatsApp</span><b>${esc(d.whatsapp.number||'—')}</b></div>
-   <div><span>Timetable</span><b>${d.timetable.slots.length} slots × ${d.timetable.days.length} days · max ${d.timetable.capacity}/class</b></div>
-   <div><span>Student plans</span><b>${d.student_plans.map(p=>`${p.name} ${p.classes} @ ₹${p.price.toLocaleString('en-IN')}`).join(' · ')}</b></div>
-   <div><span>Trial</span><b>14 days free · no card required</b></div>
-   <div><span>Then</span><b>${pr.sym}${cycleAmt.toLocaleString('en-IN')} / ${d.billing.cycle==='annual'?'year':'month'} (${d.billing.plan})</b></div>`}
 async function submitSetup(){
   const btn=$('wizNext');btn.disabled=true;btn.textContent='Creating your studio…';hideWizErr();
   try{
     const d=await api('/api/setup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(collectSetup())});
-    applySetupResult(d);wizMax=5;wizGo(5);toast('Studio created · '+d.ref);refreshDemo();
+    applySetupResult(d);wizMax=2;wizGo(2);toast('Studio created · '+d.ref);refreshDemo();
   }catch(err){
     if(err.fields){showWizErr(Object.values(err.fields).join(' · '))}
     else showWizErr(err.message||'Could not save setup — please retry');
@@ -936,8 +911,8 @@ async function submitSetup(){
 function applySetupResult(d){
   setupRef=d.ref;setupChecklist=d.checklist;
   $('setupRefOut').textContent=d.ref;$('resumeRef').value=d.ref;
-  $('setupDone').textContent=`✅ ${d.studio?.name||'Your studio'} is created — ${d.classes_created} classes generated for the next 14 days, 14-day ${d.studio?.plan||''} trial active. Your private console: ${location.origin}/app (log in with your email). Resume setup anytime after login: ${location.origin}${d.resume_url}`;refreshAuthNav();
-  renderChecklist();saveDraft();
+  $('setupDone').textContent=`✅ ${d.studio?.name||'Your studio'} is created — ${d.classes_created} classes generated for the next 14 days with default timetable & plans, 14-day free trial active. Manage everything privately at ${location.origin}/app — timetable, plans, capacity, demo price, reminders and billing are in ⚙ Settings.`;
+  refreshAuthNav();renderChecklist();saveDraft();
   try{history.replaceState(null,'',d.resume_url)}catch(e){}}
 function renderChecklist(){if(!setupChecklist)return;
   $('checklistOut').innerHTML=Object.values(setupChecklist).map(c=>
@@ -952,46 +927,28 @@ function copyResume(){if(!setupRef)return;const url=location.origin+'/?setup='+s
   if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>toast('Resume link copied ✓'));
   else toast(url)}
 function fillWizard(d){
-  const f=wizForm();const st=d.studio||{};const data=st.setup_data||{};const wa=data.whatsapp||{};const tt=data.timetable||{};
+  const f=wizForm();const st=d.studio||{};const data=st.setup_data||{};const wa=data.whatsapp||{};
   const set=(n,v)=>{if(f.elements[n]&&v!=null&&v!=='')f.elements[n].value=v};
-  set('studio_name',st.name);set('owner_name',st.owner_name);set('email',st.email);set('city',st.city);
-  if(st.country&&[...$('wizCountry').options].some(o=>o.value===st.country)){$('wizCountry').value=st.country;countryChanged()}
-  set('studio_type',st.studio_type);set('whatsapp_number',st.wa_number||wa.number);
-  set('teacher_phone',st.teacher_phone||wa.teacher_number);set('display_name',wa.display_name);
-  f.elements.dedicated_number.checked=!!wa.dedicated_number;f.elements.meta_ready.checked=!!wa.meta_ready;
-  if(Array.isArray(tt.days))f.querySelectorAll('input[name=day]').forEach(x=>x.checked=tt.days.includes(+x.value));
-  if(Array.isArray(tt.slots)){const keys=tt.slots.map(s=>s.time+'|'+s.title);
-    f.querySelectorAll('input[name=slot]').forEach(x=>x.checked=keys.includes(x.value))}
-  set('capacity',tt.capacity);
-  const plans=(d.settings&&d.settings.student_plans)||data.student_plans||[];
-  ['A','B','C'].forEach((L,i)=>{if(plans[i]){set('plan'+L+'_classes',plans[i].classes);set('plan'+L+'_price',plans[i].price)}});
-  if(d.settings&&d.settings.demo_price!=null)set('demo_price',d.settings.demo_price);
-  const billing=(d.settings&&d.settings.billing)||data.billing||{};
-  if(billing.currency)$('wizCurrency').value=billing.currency;
-  if(billing.cycle)$('wizCycle').value=billing.cycle;
-  renderPlanPick();
-  const planEl=f.querySelector(`input[name=billing_plan][value="${billing.plan||st.plan||'growth'}"]`);
-  if(planEl)planEl.checked=true;
-  $('wizAgree').checked=true;renderSummary()}
+  set('studio_name',st.name);set('email',st.email);
+  set('whatsapp_number',st.wa_number||wa.number);
+  set('teacher_phone',st.teacher_phone||wa.teacher_number);
+  $('wizAgree').checked=true}
 async function resumeSetup(ref){
   const r=(ref||$('resumeRef').value||'').trim().toUpperCase();
   if(!r){toast('Enter your setup reference, e.g. CB-AB12CD');return}
   try{const d=await api('/api/setup/'+encodeURIComponent(r));
     setupRef=d.ref;setupChecklist=d.checklist;fillWizard(d);applySetupResult(d);
-    wizMax=5;wizGo(5);toast('Setup resumed · '+d.ref)}
+    wizMax=2;wizGo(2);toast('Setup resumed · '+d.ref)}
   catch(err){if(err.status===401){showWizErr('This studio has a login — please log in first, then resume setup.');setTimeout(()=>location.href='/login',1200)}else showWizErr(err.message==='Setup reference not found'?`Reference ${r} not found — check and retry.`:(err.message||'Could not resume'))}}
-function startSetup(plan){
-  if(plan){renderPlanPick();const el=wizForm().querySelector(`input[name=billing_plan][value="${plan}"]`);if(el)el.checked=true;renderSummary()}
-  setTimeout(()=>document.getElementById('wizard').scrollIntoView({behavior:'smooth'}),60)}
+function startSetup(){setTimeout(()=>document.getElementById('wizard').scrollIntoView({behavior:'smooth'}),60)}
 function saveDraft(){try{const d=collectSetup();if(d.account)delete d.account.password;localStorage.setItem('cb_setup_draft',JSON.stringify({ref:setupRef,data:d,step:wizStep}))}catch(e){}}
 function loadDraft(){try{const raw=localStorage.getItem('cb_setup_draft');if(!raw)return;const saved=JSON.parse(raw);
   if(saved.ref)setupRef=saved.ref;
-  const d=saved.data||{};fillWizard({studio:{name:d.studio?.name,owner_name:d.studio?.owner_name,email:d.studio?.email,city:d.studio?.city,
-    country:d.studio?.country,studio_type:d.studio?.type,wa_number:d.whatsapp?.number,teacher_phone:d.whatsapp?.teacher_number,
-    plan:d.billing?.plan,setup_data:d},settings:{student_plans:d.student_plans,billing:d.billing,demo_price:d.rules?.demo_price}});
+  const d=saved.data||{};fillWizard({studio:{name:d.studio?.name,email:d.studio?.email,
+    wa_number:d.whatsapp?.number,teacher_phone:d.whatsapp?.teacher_number,setup_data:d}});
   if(setupRef)$('resumeRef').value=setupRef}catch(e){}}
-wizForm().addEventListener('input',()=>{saveDraft();if(wizStep===4)renderSummary()});
-renderPlanPick();loadDraft();renderWizSteps();
+wizForm().addEventListener('input',()=>saveDraft());
+loadDraft();renderWizSteps();
 const setupParam=new URLSearchParams(location.search).get('setup');
 if(setupParam)resumeSetup(setupParam);
 
