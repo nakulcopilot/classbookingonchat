@@ -226,9 +226,9 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 .auth-err{display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:14px;padding:12px 14px;margin:14px 0;font-weight:700;font-size:14px}
 .auth-err.show{display:block}
 body.app-mode header,body.app-mode .hero,body.app-mode #features,body.app-mode #demo,
-body.app-mode #pricing,body.app-mode #setup,body.app-mode #trial,body.app-mode footer{display:none}
+body.app-mode #pricing,body.app-mode #setup,body.app-mode #trial,body.app-mode #ready,body.app-mode #how,body.app-mode footer{display:none}
 body.auth-mode .hero,body.auth-mode #features,body.auth-mode #demo,
-body.auth-mode #pricing,body.auth-mode #setup,body.auth-mode #trial,body.auth-mode #console{display:none}
+body.auth-mode #pricing,body.auth-mode #setup,body.auth-mode #trial,body.auth-mode #ready,body.auth-mode #how,body.auth-mode #console{display:none}
 .app-bar{display:none;background:#0b3b36;color:#fff;padding:14px 0}
 body.app-mode .app-bar{display:block}
 .app-bar .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
@@ -246,10 +246,45 @@ body.app-mode .app-bar{display:block}
 .number-guide{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
 .number-guide div{background:#f0fdf9;border:1px solid #99f6e4;border-radius:14px;padding:14px;color:#134e4a;line-height:1.5}
 @media(max-width:800px){.plain-grid,.number-guide{grid-template-columns:1fr}}
+
+/* ---------- WhatsApp readiness checker ---------- */
+.ready-band{background:linear-gradient(180deg,#fffaf0,#f7faf9)}
+.ready-shell{background:#fff;border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);overflow:hidden;margin-top:32px}
+.ready-top{display:flex;justify-content:space-between;gap:18px;align-items:center;flex-wrap:wrap;padding:22px 24px;border-bottom:1px solid var(--line);background:#f0fdf9}
+.ready-score{display:flex;align-items:center;gap:16px}
+.ready-ring{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:22px;color:var(--teal2);background:conic-gradient(var(--teal) calc(var(--pct,0)*1%),#e2e8f0 0);position:relative;flex:none}
+.ready-ring:before{content:"";position:absolute;inset:9px;background:#fff;border-radius:50%}
+.ready-ring span{position:relative}
+.ready-status{font-size:20px;font-weight:900}.ready-status small{display:block;color:var(--muted);font-weight:600;font-size:13.5px;max-width:460px}
+.ready-bar{height:9px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:12px}.ready-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#2dd4bf);transition:width .4s}
+.ready-grid{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.ready-qs{padding:24px;border-right:1px solid var(--line)}
+.ready-q{border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px;background:#fff}
+.ready-q h3{margin:0 0 4px;font-size:16.5px}.ready-q p{margin:0 0 12px;color:var(--muted);font-size:13.5px}
+.ready-opts{display:grid;gap:8px}
+.ready-opts label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid #cbd5e1;border-radius:13px;padding:11px 13px;cursor:pointer;font-weight:700;font-size:14px;margin:0;line-height:1.4}
+.ready-opts label small{display:block;color:var(--muted);font-weight:600}
+.ready-opts label:has(input:checked){background:var(--mint);border-color:var(--teal);color:var(--teal2)}
+.ready-opts input{width:auto;margin-top:3px;accent-color:var(--teal);flex:none}
+.ready-plan{padding:24px;background:#fbfefd}
+.ready-plan h3{margin:0 0 6px;font-size:20px}.ready-plan .sub{font-size:14.5px}
+.ready-task{display:flex;gap:13px;border:1px solid var(--line);border-radius:16px;padding:15px;margin-top:12px;background:#fff}
+.ready-task.done{opacity:.72;background:#f0fdf9}
+.ready-task input{width:22px;height:22px;accent-color:var(--teal);flex:none;margin-top:2px;cursor:pointer}
+.ready-task b{display:block}.ready-task p{margin:3px 0;color:var(--muted);font-size:13.5px}
+.ready-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}
+.ready-shot{flex:none;width:92px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(180deg,#f0fdf9,#fff);padding:9px;font-size:22px;text-align:center}
+.ready-shot small{display:block;font-size:10px;font-weight:800;color:var(--muted);line-height:1.3;margin-top:5px}
+.ready-shot .mock-line{height:7px;margin:6px 0}
+.ready-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.ready-help{display:none;background:#0b3b36;color:#e6fff8;border-radius:16px;padding:17px;margin-top:16px;font-size:14.5px}
+.ready-help.show{display:block}.ready-help b{color:#5eead4}
+.ready-empty{border:1.5px dashed #99f6e4;border-radius:16px;padding:22px;text-align:center;color:var(--muted);font-weight:700;margin-top:14px;background:#f0fdf9}
+@media(max-width:900px){.ready-grid{grid-template-columns:1fr}.ready-qs{border-right:0;border-bottom:1px solid var(--line)}.ready-shot{display:none}}
 </style></head><body>
 <header><div class="wrap nav">
 <a class="logo" href="/"><span class="logo-mark">💬</span>ClassBookingOnChat</a>
-<nav class="links"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#pricing">Pricing</a><a href="#setup">Setup</a><a href="#console">Demo console</a><a href="#faq">Questions</a><span id="navAuth"><a href="/login">Log in</a> <a class="btn btn-teal btn-small" href="/signup">Sign up free</a></span></nav>
+<nav class="links"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#pricing">Pricing</a><a href="#ready">Am I ready?</a><a href="#setup">Setup</a><a href="#console">Demo console</a><a href="#faq">Questions</a><span id="navAuth"><a href="/login">Log in</a> <a class="btn btn-teal btn-small" href="/signup">Sign up free</a></span></nav>
 </div></header>
 
 <div class="app-bar"><div class="wrap">
@@ -307,6 +342,37 @@ body.app-mode .app-bar{display:block}
 <div class="plain-card"><div class="num">2</div><h3>Share one WhatsApp link</h3><p>Put the link on Instagram, Google, or your studio door. Students tap it, choose a class, and get a confirmation in WhatsApp.</p></div>
 <div class="plain-card"><div class="num">3</div><h3>Open your private page</h3><p>Log in at <b>classbookingonchat.com/app</b> to see bookings, change class times or prices, and check who has paid. Tap ⚙ Settings to change anything.</p></div>
 </div></div></section>
+
+
+<section class="ready-band" id="ready"><div class="wrap">
+<span class="kicker">New to WhatsApp for business?</span>
+<h2>Check if you are ready.<br>We will make your personal list.</h2>
+<p class="sub">Answer 6 simple questions — about 1 minute. No technical words, no wrong answers. We show what is done, what to do next, how long it takes, and where we help you. Your answers save on this phone/computer, so you can stop and come back.</p>
+<div class="ready-shell">
+<div class="ready-top">
+<div class="ready-score"><div class="ready-ring" id="readyRing" style="--pct:0"><span id="readyPct">0%</span></div>
+<div class="ready-status"><span id="readyTitle">Let’s check together</span><small id="readySub">Tap one answer for each question. You can change answers anytime.</small>
+<div class="ready-bar" aria-hidden="true"><i id="readyBar" style="width:0%"></i></div></div></div>
+<div style="display:flex;gap:9px;flex-wrap:wrap">
+<button type="button" class="btn btn-ghost btn-small" onclick="readyHelp()">🤖 Ask AI assistant</button>
+<a class="btn btn-ghost btn-small" id="readyMail" href="mailto:support@classbookingonchat.com?subject=Help%20with%20WhatsApp%20setup">✉️ Email support</a>
+<button type="button" class="btn btn-ghost btn-small" onclick="resetReady()">↺ Start again</button>
+</div></div>
+<div class="ready-grid">
+<div class="ready-qs" id="readyQuestions" aria-label="Readiness questions"></div>
+<div class="ready-plan">
+<h3>📋 Your personal checklist</h3>
+<p class="sub" id="readyPlanSub">Your list appears here as you answer. Tick each job when finished — progress is saved automatically.</p>
+<div id="readyTasks"><div class="ready-empty">👈 Start with question 1.<br>Most studios finish in one sitting, plus waiting time for Meta approval.</div></div>
+<div class="ready-help" id="readyHelpBox" role="status"></div>
+<div class="ready-actions">
+<a class="btn btn-primary" href="#setup" onclick="startSetup()">Start free setup →</a>
+<button type="button" class="btn btn-teal" onclick="copyReady()">📋 Copy my checklist</button>
+<button type="button" class="btn btn-ghost" onclick="window.print()">🖨️ Print</button>
+</div>
+<p class="note">🔒 Never share passwords or one-time codes (OTP) with anyone — not even us. Meta sends the code only to your phone. “Meta” is the company that owns WhatsApp and Facebook; they approve your studio name and reminder messages.</p>
+</div></div></div>
+</div></section>
 
 <section id="features"><div class="wrap">
 <span class="kicker">Why studios switch</span><h2>Everything a class studio needs,<br>nothing it doesn't.</h2>
@@ -366,7 +432,7 @@ body.app-mode .app-bar{display:block}
 
 <div class="wizard" id="wizard">
 <h3>🚀 Set up your studio</h3>
-<p class="wiz-sub">One short form. We create your login, studio and 14-day free trial of the <b>Standard package (1 teacher, up to 50 students)</b> instantly with default timetable & student plans — tweak everything later in <b>/app → ⚙ Settings</b>.</p>
+<p class="wiz-sub">Not sure about your WhatsApp number? <a href="#ready"><b>Check readiness first (1 minute)</b></a> — then come back here.<br>One short form. We create your login, studio and 14-day free trial of the <b>Standard package (1 teacher, up to 50 students)</b> instantly with default timetable & student plans — tweak everything later in <b>/app → ⚙ Settings</b>.</p>
 <div class="resume-row">
 <div class="field"><label>Already started? Resume with your reference</label><input id="resumeRef" placeholder="e.g. CB-AB12CD" autocomplete="off"></div>
 <button type="button" class="btn btn-ghost" onclick="resumeSetup()">Resume setup</button>
@@ -828,7 +894,7 @@ try{
 if(id==='overview'){let o=await api(API_BASE+'/overview');const demoOv=!APP_MODE&&(o.students||0)<4;if(demoOv)o={...o,students:48,classes:37,bookings:126,revenue:86400};const s=o.studio||{};
 $('consoleTitle').textContent=(s.name||'Demo studio');$('consoleMeta').textContent=`${s.timezone||'Asia/Kolkata'} · Standard package · 1 teacher · up to 50 students · ${s.status||'trial'}${s.trial_ends?' · trial ends '+fmtDate(s.trial_ends):''}`;
 $('panel').innerHTML=`<div class="panel-head"><h4>Overview</h4><button class="btn btn-teal btn-small" onclick="loadScreen('overview')">↻ Refresh</button></div>
-${demoOv?demoBanner('Overview preview.'):''}${APP_MODE&&!o.students&&!o.classes?'<div class="demo-banner"><span class="pill teal">GETTING STARTED</span><span>Finish the <a href="/#setup">2-minute setup</a> (WhatsApp + teacher numbers) to generate your default timetable, then add students or share your WhatsApp booking number. Edit timetable/plans in ⚙ Settings.</span></div>':''}<div class="stat-grid">
+${demoOv?demoBanner('Overview preview.'):''}${APP_MODE&&!o.students&&!o.classes?'<div class="demo-banner"><span class="pill teal">GETTING STARTED</span><span>New to WhatsApp for business? <a href="/#ready">Check your readiness</a>, then finish the <a href="/#setup">2-minute setup</a> (WhatsApp + teacher numbers) to generate your default timetable, then add students or share your WhatsApp booking number. Edit timetable/plans in ⚙ Settings.</span></div>':''}<div class="stat-grid">
 <div class="stat"><small>Active students</small><b>${o.students}</b><p>Across all plans</p></div>
 <div class="stat"><small>Upcoming classes</small><b>${o.classes}</b><p>Seats enforced in Postgres</p></div>
 <div class="stat"><small>Bookings</small><b>${o.bookings}</b><p>Booked via WhatsApp & console</p></div>
@@ -1030,5 +1096,121 @@ async function boot(){
   if(canAutoplay)label();
 })();
 boot();
+
+/* ---------- WhatsApp onboarding readiness checker ---------- */
+const READY_KEY='cboc_readiness_v1';
+const READY_QS=[
+{id:'number',icon:'📱',q:'1. Do you have a mobile number for your studio?',help:'Students will message this number to book. It is different from your personal number.',
+ opts:[['new','Yes — a new SIM / eSIM number','Best choice. Keep the SIM in a phone so you can receive a code.'],
+       ['separate','Yes — a separate old number','Good, if nobody uses it for personal chats.'],
+       ['personal','Only my personal number','We will help you get a separate studio number.'],
+       ['none','No studio number yet','That is fine — this is step one.'],
+       ['unsure','I am not sure','We will show you how to check.']]},
+{id:'app',icon:'💬',q:'2. Is that studio number open in the WhatsApp phone app?',help:'The booking system cannot share a number that is already open in the normal WhatsApp app.',
+ opts:[['no','No — it is not in the WhatsApp app','Perfect. It can connect to bookings.'],
+       ['yes','Yes — I chat on it in the app','Use a new number, or delete that WhatsApp account first.'],
+       ['unsure','I do not know how to check','Open WhatsApp → Settings → tap your name to see the number.']]},
+{id:'meta',icon:'👤',q:'3. Do you have a Facebook account?',help:'WhatsApp for business is owned by Meta (Facebook). You log in once to prove the studio is yours.',
+ opts:[['business','Yes — I have a Meta / Facebook business account','Great, you are ahead.'],
+       ['personal','Yes — only my personal Facebook','That works. We guide you to create the business part.'],
+       ['none','No Facebook account','You will create a free one with your studio email.'],
+       ['unsure','I am not sure','We will help you check safely.']]},
+{id:'pay',icon:'💳',q:'4. Can you add a card or UPI in Meta for message fees?',help:'Our package is monthly per studio. Meta message fees are separate and paid directly to Meta — usually small, and many replies are free.',
+ opts:[['ready','Yes — card / UPI is ready','You can add it during connection.'],
+       ['arrange','I need to arrange it','Keep a studio card or UPI ready before go-live.'],
+       ['worried','I am worried about surprise charges','You set a spending limit in Meta. We explain first.'],
+       ['unsure','I do not understand this yet','No problem — read the simple note in your checklist.']]},
+{id:'name',icon:'🏷️',q:'5. What name should students see in WhatsApp?',help:'Example: “Sunrise Pilates Studio”. Meta checks the name matches your real studio.',
+ opts:[['ready','My studio name is ready','Use the same name as your board / Instagram / Google.'],
+       ['deciding','I have not decided the exact name','Pick one clear name and use it everywhere.'],
+       ['generic','I wanted a name like “Pilates Classes”','Meta may reject general names. Use your studio name.'],
+       ['unsure','I am not sure what is allowed','We show safe examples.']]},
+{id:'templates',icon:'🔔',q:'6. Reminder messages — where are you?',help:'WhatsApp must approve reminder wording first. We prepare the words for you; you do not write technical messages.',
+ opts:[['none','I have nothing yet','Normal for new studios. We prepare them.'],
+       ['approved','My reminders are already approved in Meta','Excellent — bring your Meta login.'],
+       ['language','I need reminders in my students’ language','Choose the language in setup; we prepare that version.'],
+       ['unsure','What is a reminder message?','Example: “Your class is tomorrow at 5 PM.”']]}
+];
+const READY_TASKS={
+ number:{new:{t:'Keep your new SIM ready',d:'Keep the SIM in a phone. On connection day Meta sends a 6-digit code by SMS or call — type it only on the Meta screen.',time:'5 min',who:'You do this',shot:'📱',cap:'SIM + code'},
+  separate:{t:'Confirm the separate number is free',d:'Make sure no staff member uses it for personal chats and you can receive SMS/calls on it.',time:'5 min',who:'You do this',shot:'📱',cap:'Check number'},
+  personal:{t:'Get a separate studio number',d:'Buy a new SIM/eSIM or use a spare number. Keep your personal WhatsApp for teacher alerts only — students book on the studio number.',time:'30–60 min',who:'You + we guide',shot:'🆕',cap:'New SIM'},
+  none:{t:'Get a studio mobile number',d:'Buy a SIM/eSIM in the studio/owner name. Ask the shop to activate SMS. Do not open it in the WhatsApp app.',time:'30–60 min',who:'You + we guide',shot:'🆕',cap:'New SIM'},
+  unsure:{t:'Check which numbers you have',d:'List your personal number and any spare SIM. The studio number must receive SMS/calls and stay out of the WhatsApp app.',time:'10 min',who:'We help',shot:'🔎',cap:'Check numbers'}},
+ app:{no:{t:'Keep the number out of the WhatsApp app',d:'Do not register it in WhatsApp on a phone. It will connect directly to the booking system.',time:'1 min',who:'You do this',shot:'✅',cap:'Ready to connect'},
+  yes:{t:'Free the number from the WhatsApp app',d:'Safest: use a new studio number. Or in WhatsApp: Settings → Account → Delete account for that number, then wait for Meta cooldown before connecting. Export chats first if needed.',time:'15 min + wait',who:'We guide you',shot:'⚠️',cap:'Free the number'},
+  unsure:{t:'Check the number in WhatsApp',d:'Open WhatsApp → Settings → tap your profile name. If you see the studio number, it is in the app. If you see your personal number, the studio number is free.',time:'3 min',who:'We help',shot:'⚙️',cap:'Settings screen'}},
+ meta:{business:{t:'Keep your Meta business login ready',d:'You will log in once and approve the connection. Never send us your password.',time:'5 min',who:'You do this',shot:'👤',cap:'Meta login'},
+  personal:{t:'Create your free Meta business account',d:'Log in with Facebook, add studio name, address, website (classbookingonchat.com page or your site) and work email. We show each screen.',time:'15–20 min',who:'You + we guide',shot:'🏢',cap:'Business account'},
+  none:{t:'Create Facebook + Meta business account',d:'Create a free Facebook account with your studio email, then a Meta business account with studio name and address. Use real details — Meta may ask for proof.',time:'20–30 min',who:'You + we guide',shot:'🏢',cap:'Business account'},
+  unsure:{t:'Check your Facebook / Meta account',d:'Try logging in to Facebook. If you manage a studio Page or Instagram for business, you may already have a Meta business account.',time:'10 min',who:'We help',shot:'🔎',cap:'Check account'}},
+ pay:{ready:{t:'Add payment method in Meta + set a limit',d:'Add card/UPI in Meta billing and set a monthly spending limit you are comfortable with. Message fees go to Meta, not to us.',time:'10 min',who:'You do this',shot:'💳',cap:'Meta billing'},
+  arrange:{t:'Arrange a card / UPI for Meta fees',d:'Keep a studio card or UPI ready. Without it, Meta may stop reminder messages after free replies.',time:'15 min',who:'You do this',shot:'💳',cap:'Payment ready'},
+  worried:{t:'Understand Meta fees + set your limit',d:'Replies within 24 hours of a student message are usually free. Reminders outside that window may cost a small per-message fee by country. Set a hard limit in Meta so there are no surprises.',time:'10 min',who:'We explain',shot:'🧾',cap:'Fee limit'},
+  unsure:{t:'Learn the two separate payments',d:'1) ClassBookingOnChat: one monthly package per studio. 2) Meta: small message fees only, paid directly to Meta with a limit you set.',time:'5 min',who:'We explain',shot:'🧾',cap:'Two payments'}},
+ name:{ready:{t:'Submit your studio display name',d:'Use your exact studio name. Meta checks it against your website, board or documents. Approval can take a few hours to 2 days.',time:'5 min + Meta wait',who:'Meta approves',shot:'🏷️',cap:'Studio name'},
+  deciding:{t:'Decide one clear studio name',d:'Pick the name students know. Use the same spelling on WhatsApp, Instagram, Google and your board.',time:'15 min',who:'You decide',shot:'🏷️',cap:'Choose name'},
+  generic:{t:'Change to your real studio name',d:'General names like “Pilates Classes” are often rejected. Use e.g. “Sunrise Pilates Studio”.',time:'10 min',who:'We help',shot:'🏷️',cap:'Real name'},
+  unsure:{t:'Pick a safe display name',d:'Safe: your registered studio name. Avoid “WhatsApp”, “official”, phone numbers, or only a city/activity name.',time:'10 min',who:'We help',shot:'🏷️',cap:'Safe name'}},
+ templates:{none:{t:'We prepare your reminder messages',d:'We submit booking confirmation, class reminder and teacher alert wording to Meta for approval. Usually 1–2 days; start your free trial while waiting.',time:'We do + 1–2 days',who:'We do this',shot:'🔔',cap:'Reminders'},
+  approved:{t:'Check approved reminders still fit',d:'Confirm class time, studio name and language are correct before go-live.',time:'10 min',who:'We check',shot:'✅',cap:'Approved'},
+  language:{t:'Choose student language for reminders',d:'Pick it in setup below. We prepare reminders in that WhatsApp-supported language for Meta approval.',time:'2 min + Meta wait',who:'We do this',shot:'🌍',cap:'Your language'},
+  unsure:{t:'See what a reminder looks like',d:'Student: “Hi Priya, your Pilates class is tomorrow at 5 PM.” Teacher: “5 PM class: 4 students coming.” Meta approves these words once.',time:'3 min',who:'We explain',shot:'💬',cap:'Example message'}}
+};
+const READY_POINTS={number:{new:20,separate:18,personal:6,none:4,unsure:8},app:{no:20,yes:5,unsure:10},meta:{business:20,personal:14,none:6,unsure:9},pay:{ready:15,arrange:9,worried:10,unsure:7},name:{ready:15,deciding:8,generic:6,unsure:8},templates:{none:8,approved:10,language:8,unsure:7}};
+let readyState={answers:{},done:{}};
+try{readyState={...readyState,...JSON.parse(localStorage.getItem(READY_KEY)||'{}')}}catch(e){}
+function saveReady(){try{localStorage.setItem(READY_KEY,JSON.stringify(readyState))}catch(e){}}
+function renderReady(){
+ const q=$('readyQuestions');if(!q)return;
+ q.innerHTML=READY_QS.map(item=>`<fieldset class="ready-q" style="border:1px solid var(--line)"><legend style="font-weight:900;padding:0 6px">${item.icon} ${esc(item.q)}</legend><p>${esc(item.help)}</p><div class="ready-opts">${item.opts.map(([v,label,small])=>`<label><input type="radio" name="ready_${item.id}" value="${v}" ${readyState.answers[item.id]===v?'checked':''} onchange="answerReady('${item.id}','${v}')"><span>${esc(label)}<small>${esc(small)}</small></span></label>`).join('')}</div></fieldset>`).join('');
+ updateReadyPlan();
+}
+function answerReady(id,val){readyState.answers[id]=val;saveReady();updateReadyPlan()}
+function toggleReadyTask(id,on){readyState.done[id]=!!on;saveReady();updateReadyPlan()}
+function readyScore(){return READY_QS.reduce((a,q)=>a+((READY_POINTS[q.id]||{})[readyState.answers[q.id]]||0),0)}
+function updateReadyPlan(){
+ const answered=Object.keys(readyState.answers).length,score=readyScore();
+ const pct=answered?Math.round(score):0;
+ const ring=$('readyRing');if(ring)ring.style.setProperty('--pct',pct);
+ if($('readyPct'))$('readyPct').textContent=pct+'%';
+ if($('readyBar'))$('readyBar').style.width=pct+'%';
+ let title='Let’s check together',sub='Tap one answer for each question. You can change answers anytime.';
+ if(answered&&answered<6){title=answered+' of 6 answered';sub='Keep going — your personal list is building below.'}
+ if(answered===6&&score>=85){title='✅ You are ready to connect';sub='Start free setup now. Meta name/reminder approval may still take 1–2 days.'}
+ else if(answered===6&&score>=60){title='🟡 Almost ready';sub='A few small jobs below, then you can connect. Start the trial today and finish while Meta approves.'}
+ else if(answered===6){title='🌱 Starting from zero is fine';sub='Follow the list in order. Most owners need one sitting plus Meta waiting time — we guide every step.'}
+ if($('readyTitle'))$('readyTitle').textContent=title;
+ if($('readySub'))$('readySub').textContent=sub;
+ const tasks=READY_QS.filter(q=>readyState.answers[q.id]).map(q=>({q,task:READY_TASKS[q.id][readyState.answers[q.id]]})).filter(x=>x.task);
+ const doneCount=tasks.filter(x=>readyState.done[x.q.id]).length;
+ if($('readyPlanSub'))$('readyPlanSub').textContent=tasks.length?`${doneCount} of ${tasks.length} jobs ticked. Tick each job when finished — progress is saved automatically on this device.`:'Your list appears here as you answer. Tick each job when finished — progress is saved automatically.';
+ if($('readyTasks'))$('readyTasks').innerHTML=tasks.length?tasks.map(({q,task},i)=>`<div class="ready-task ${readyState.done[q.id]?'done':''}">
+ <input type="checkbox" aria-label="Mark done: ${esc(task.t)}" ${readyState.done[q.id]?'checked':''} onchange="toggleReadyTask('${q.id}',this.checked)">
+ <div style="flex:1"><b>${i+1}. ${esc(task.t)}</b><p>${esc(task.d)}</p>
+ <div class="ready-meta"><span class="pill teal">⏱ ${esc(task.time)}</span><span class="pill gray">${esc(task.who)}</span>${readyState.done[q.id]?'<span class="pill green">Done ✓</span>':''}</div></div>
+ <div class="ready-shot" aria-hidden="true">${task.shot}<div class="mock-line teal"></div><div class="mock-line"></div><small>${esc(task.cap)}<br>(example screen)</small></div></div>`).join('')
+ :'<div class="ready-empty">👈 Start with question 1.<br>Most studios finish in one sitting, plus waiting time for Meta approval.</div>';
+ const mail=$('readyMail');
+ if(mail){const lines=tasks.map(({task},i)=>`${i+1}. ${task.t} (${task.time})`).join('\n');
+  mail.href='mailto:support@classbookingonchat.com?subject='+encodeURIComponent('Help with WhatsApp setup — readiness '+pct+'%')+'&body='+encodeURIComponent('Hello, I need help with WhatsApp setup.\nMy readiness: '+pct+'%\n\nMy checklist:\n'+(lines||'Not answered yet')+'\n\nI stopped at step: ')}
+}
+function nextReadyTask(){return READY_QS.map(q=>({q,task:READY_TASKS[q.id]?.[readyState.answers[q.id]]})).find(x=>x.task&&!readyState.done[x.q.id])}
+function readyHelp(){
+ const box=$('readyHelpBox');if(!box)return;box.classList.add('show');
+ const answered=Object.keys(readyState.answers).length,next=nextReadyTask();
+ if(answered<6){const q=READY_QS.find(x=>!readyState.answers[x.id]);box.innerHTML=`<b>🤖 AI assistant:</b> Next, answer <b>${esc(q.q)}</b><br>${esc(q.help)} There is no wrong answer — pick the closest one and I will adjust your list.`}
+ else if(next){box.innerHTML=`<b>🤖 AI assistant:</b> Your next job is <b>${esc(next.task.t)}</b> (${esc(next.task.time)}).<br>${esc(next.task.d)}<br>Tick it when done, or email <a style="color:#5eead4" href="mailto:support@classbookingonchat.com">support@classbookingonchat.com</a> with a screenshot of where you stopped. Never send your password or code.`}
+ else{box.innerHTML=`<b>🤖 AI assistant:</b> 🎉 All checklist jobs are ticked. Start free setup, send yourself a test “Hi”, book a demo class, and check the teacher alert arrives before inviting students.`}
+ box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function copyReady(){
+ const tasks=READY_QS.filter(q=>readyState.answers[q.id]).map((q,i)=>`${readyState.done[q.id]?'☑':'☐'} ${i+1}. ${READY_TASKS[q.id][readyState.answers[q.id]].t} — ${READY_TASKS[q.id][readyState.answers[q.id]].time}`);
+ const text='ClassBookingOnChat — my WhatsApp readiness: '+Math.round(readyScore())+'%\n'+(tasks.join('\n')||'Answer the 6 questions first')+'\nHelp: support@classbookingonchat.com';
+ try{await navigator.clipboard.writeText(text);toast('Checklist copied ✓')}catch(e){toast('Copy not available — use Print')}
+}
+function resetReady(){readyState={answers:{},done:{}};saveReady();renderReady();const b=$('readyHelpBox');if(b){b.classList.remove('show');b.innerHTML=''}toast('Readiness check restarted')}
+renderReady();
+
 </script>
 </body></html>
