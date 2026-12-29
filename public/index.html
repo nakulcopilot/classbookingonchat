@@ -313,7 +313,7 @@ body:not(.app-mode) #console{display:none}
 </style></head><body><a class="skip" href="#top">Skip to content</a>
 <header><div class="wrap nav">
 <a class="logo" href="/"><span class="logo-mark">💬</span>ClassBookingOnChat</a>
-<nav class="links"><a href="#ready">Am I ready?</a><a href="#how">How it works</a><a href="#demo">Demo</a><a href="#pricing">Pricing</a><a href="#setup">Setup</a><a href="#faq">Questions</a><span id="navAuth"><a href="/login">Log in</a> <a class="btn btn-teal btn-small" href="/signup">Sign up free</a></span></nav>
+<nav class="links"><a href="#ready">Am I ready?</a><a href="#how">How it works</a><a href="#demo">Demo</a><a href="#pricing">Pricing</a><a href="#setup">Setup</a><a href="#pilot">Pilot</a><a href="#trust">Trust</a><a href="#support">Help</a><a href="#faq">Questions</a><span id="navAuth"><a href="/login">Log in</a> <a class="btn btn-teal btn-small" href="/signup">Sign up free</a></span></nav>
 </div></header>
 
 <div class="app-bar"><div class="wrap">
@@ -437,6 +437,24 @@ body:not(.app-mode) #console{display:none}
 <figure><img src="/images/dance-class.jpg" alt="Dance class in a bright studio"><figcaption>Dance classes, small groups</figcaption></figure>
 <figure><img src="/images/fitness-class.jpg" alt="Group fitness class with instructor"><figcaption>Fitness classes, max seats enforced</figcaption></figure>
 </div>
+</div></section>
+
+<section id="pilot"><div class="wrap">
+<span class="kicker">Real pilot, honest proof</span><h2>Built and live-tested with<br>Pilates With Neelam.</h2>
+<p class="sub">No invented testimonials. This system was first built for a real single-teacher Pilates studio, then packaged for studios like yours. A named quote will appear here only with the teacher’s permission.</p>
+<div class="adopt-grid">
+<div class="adopt-card"><h3>✅ Confirmed live on WhatsApp</h3><ul class="trust-list">
+<li>Student booked a real 5:00 PM class on the studio WhatsApp number; 1 of 8 Plan A credits was used.</li>
+<li>Student reminder arrived before class (3:00 PM for the 5:00 PM class).</li>
+<li>Teacher alert arrived 1 hour before class with the attending student.</li>
+<li>Cancelling refunded the credit and freed the seat.</li></ul></div>
+<div class="adopt-card"><h3>🧪 Tested before every release</h3><ul class="trust-list">
+<li>New-student Demo class / Register flow and Call-teacher button.</li>
+<li>Teacher menu: add walk-in, enrol student, today’s classes, cancel class with credit refund.</li>
+<li>Automated regression suite runs after changes; booking path was sped up from ~77s to under 1s warm in testing.</li>
+<li>Public demo uses sample data and masked numbers — never a customer’s students.</li></ul></div>
+</div>
+<p class="note">Want to be one of the first pilot studios beyond Neelam? Start the free trial and email <a href="mailto:support@classbookingonchat.com?subject=Pilot%20studio">support@classbookingonchat.com</a> — early studios get direct help and shape the product.</p>
 </div></section>
 
 <section id="pricing"><div class="wrap">
@@ -566,6 +584,35 @@ body:not(.app-mode) #console{display:none}
 <div class="panel" id="panel"><div class="empty">Loading console…</div></div>
 </div>
 </div></section>
+
+<section id="trust"><div class="wrap">
+<span class="kicker">Trust, security &amp; live status</span><h2>What is live today —<br>and what is still pending.</h2>
+<p class="sub">We would rather show you the real status than over-promise. External approvals (payment KYC, Meta) are labelled honestly below.</p>
+<div id="statusGrid" class="adopt-grid" aria-live="polite"><div class="adopt-card">Checking live status…</div></div>
+<div class="adopt-grid">
+<div class="adopt-card"><h3>🔒 How we protect your studio</h3><ul class="trust-list">
+<li>Passwords are hashed — never stored in plain text. We never ask for your password or OTP.</li>
+<li>Each login sees only its own studio; studios cannot see each other’s students.</li>
+<li>Demo numbers are masked; health notes are never sent on WhatsApp.</li>
+<li>Export your data anytime; request deletion after identity verification; keep your WhatsApp number if you leave.</li></ul></div>
+<div class="adopt-card"><h3>💬 Connect WhatsApp — your 4 steps</h3>
+<p>One-tap connect uses Meta’s official Embedded Signup. You only: <b>1)</b> enter the studio number, <b>2)</b> log in to Facebook and approve, <b>3)</b> enter the OTP, <b>4)</b> add a payment method for Meta fees.</p>
+<p>We automate the rest: WhatsApp Business account, booking connection, message templates and a test booking. Display-name/template approval by Meta can take 1–2 days.</p>
+<div id="metaStatus" class="note">Checking Meta connection status…</div>
+<div class="adopt-actions"><a class="btn btn-ghost btn-small" href="#ready">Use the guided checklist →</a></div></div>
+</div></div></section>
+
+<section id="support"><div class="wrap">
+<span class="kicker">AI support assistant</span><h2>Ask a question.<br>Get a plain answer.</h2>
+<p class="sub">Instant answers about numbers, pricing, setup, languages, privacy and cancelling. If the assistant is unsure, it will say so and point you to <a href="mailto:support@classbookingonchat.com">support@classbookingonchat.com</a> instead of guessing.</p>
+<div class="adopt-card wide">
+<div id="supportLog" role="status" style="display:grid;gap:10px;margin-bottom:12px"><div><b>🤖 Assistant:</b> Hi! Ask me anything — for example “Can I use my personal number?” or “What does it cost?”</div></div>
+<form onsubmit="return askSupport(event)" style="display:flex;gap:8px;flex-wrap:wrap">
+<input id="supportInput" placeholder="Type your question…" autocomplete="off" style="flex:1;min-width:220px;padding:12px;border:1px solid var(--line);border-radius:12px">
+<button class="btn btn-primary btn-small" type="submit">Ask →</button></form>
+<div class="adopt-actions" id="supportChips"></div>
+<p class="note">Never send passwords or one-time codes here or by email.</p>
+</div></div></section>
 
 <section class="faq" id="faq"><div class="wrap">
 <span class="kicker">Questions, in plain words</span><h2>Before you start</h2>
@@ -1330,6 +1377,31 @@ async function exportData(){try{const d=await api(API_BASE+'/export');
  a.download='classbookingonchat-export.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);toast('Export downloaded ✓')}
  catch(err){toast(err.message)}}
 document.addEventListener('DOMContentLoaded',()=>{calcFees();makePoster()});
+
+// Weakness fixes: live status, Meta prep, AI support assistant
+async function loadTrustStatus(){
+  try{const d=await api('/api/status');const g=$('statusGrid');if(!g)return;
+    const badge=s=>s==='live'||s==='live_tested'?'✅ Live':s==='test_mode'?'🧪 Test mode':s==='pending_approval'?'⏳ Pending approval':'⚠️ '+esc(s);
+    g.innerHTML=d.components.map(c=>'<div class="adopt-card"><h3>'+esc(c.label)+'</h3><p><b>'+badge(c.status)+'</b></p><p>'+esc(c.detail)+'</p></div>').join('')
+      +'<div class="adopt-card"><h3>Security basics</h3><ul class="trust-list">'+d.security.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';
+  }catch(e){const g=$('statusGrid');if(g)g.innerHTML='<div class="adopt-card">Status check unavailable right now — email support@classbookingonchat.com.</div>'}
+  try{const m=await api('/api/meta/status');const el=$('metaStatus');if(el)
+    el.innerHTML='<b>'+(m.embedded_signup_ready?'✅ One-tap connect is ready.':'⏳ One-tap connect: awaiting Meta Tech Provider approval.')+'</b> '+esc(m.note);
+  }catch(e){}
+}
+const SUPPORT_CHIPS=['Can I use my personal number?','What does it cost?','I just got a new number','What if I miss a payment?','How do students book?'];
+function renderSupportChips(){const c=$('supportChips');if(!c)return;
+  c.innerHTML=SUPPORT_CHIPS.map(q=>'<button type="button" class="btn btn-ghost btn-small" onclick="askSupportText(this.textContent)">'+esc(q)+'</button>').join('')}
+async function askSupportText(q){
+  const log=$('supportLog');if(!log)return;
+  log.innerHTML+='<div><b>You:</b> '+esc(q)+'</div>';
+  try{const d=await api('/api/support/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+    log.innerHTML+='<div><b>🤖 Assistant:</b> '+esc(d.answer)+'</div>';
+  }catch(e){log.innerHTML+='<div><b>🤖 Assistant:</b> I could not reach the help service. Email support@classbookingonchat.com.</div>'}
+  log.lastElementChild.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function askSupport(ev){ev.preventDefault();const i=$('supportInput');const q=i.value.trim();if(!q)return false;i.value='';askSupportText(q);return false}
+document.addEventListener('DOMContentLoaded',()=>{loadTrustStatus();renderSupportChips()});
+
 
 </script>
 </body></html>
