@@ -8,7 +8,7 @@ classes:[{id:1,studio_id:1,title:'Mat Pilates',starts_at:new Date(Date.now()+864
 bookings:[{id:1,studio_id:1,student:'Priya Sharma',class_title:'Mat Pilates',status:'booked'}],
 payments:[{id:1,studio_id:1,student:'Priya Sharma',amount:3000,status:'paid',method:'UPI'}],
 messages:[{id:1,studio_id:1,direction:'in',body:'book tomorrow 5pm',created_at:new Date().toISOString()}],
-settings:{demo_price:0,cancel_cutoff_hours:1,carryforward_max:3},setupSettings:{},leads:[]};
+settings:{demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true},setupSettings:{},leads:[]};
 let pool=null;
 if(process.env.DATABASE_URL&&Pool) pool=new Pool({connectionString:process.env.DATABASE_URL});
 async function migrate(){if(!pool)return console.log('In-memory fallback (no DATABASE_URL)');
@@ -43,7 +43,34 @@ const api=(name)=>async(req,res)=>{if(pool){try{const r=await pool.query(`SELECT
 app.get('/api/health',(req,res)=>res.json({ok:true,db:pool?'postgres':'memory',time:new Date().toISOString()}));
 app.get('/api/overview',(req,res)=>res.json({studio:mem.studios[0],students:mem.students.length,classes:mem.classes.length,bookings:mem.bookings.length,revenue:mem.payments.reduce((a,p)=>a+p.amount,0)}));
 ['studios','students','classes','bookings','payments','messages'].forEach(n=>app.get('/api/'+n,api(n)));
-app.get('/api/settings',(req,res)=>res.json(mem.settings));
+// Editable studio settings (demo console gear ⚙). Whitelisted + clamped; persists to Postgres when available.
+const SETTING_KEYS=['demo_price','demo_prevent_duplicates','cancel_cutoff_hours','carryforward_max','student_reminder_evening_time','student_reminder_hours_before','teacher_alert_hours_before','class_capacity','plan_ab_days','plan_c_days','allow_data_export'];
+const clampSetting=(v,d,min,max)=>{const n=Number(v);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):d};
+function sanitizeSettings(body={},base=mem.settings){
+  const out={...base};
+  if('demo_price' in body)out.demo_price=clampSetting(body.demo_price,0,0,100000);
+  if('demo_prevent_duplicates' in body)out.demo_prevent_duplicates=body.demo_prevent_duplicates!==false&&body.demo_prevent_duplicates!=='false';
+  if('cancel_cutoff_hours' in body)out.cancel_cutoff_hours=clampSetting(body.cancel_cutoff_hours,1,0,72);
+  if('carryforward_max' in body)out.carryforward_max=Math.round(clampSetting(body.carryforward_max,3,0,30));
+  if('student_reminder_evening_time' in body&&/^\d{2}:\d{2}$/.test(String(body.student_reminder_evening_time)))out.student_reminder_evening_time=String(body.student_reminder_evening_time);
+  if('student_reminder_hours_before' in body)out.student_reminder_hours_before=clampSetting(body.student_reminder_hours_before,2,0,24);
+  if('teacher_alert_hours_before' in body)out.teacher_alert_hours_before=clampSetting(body.teacher_alert_hours_before,1,0,24);
+  if('class_capacity' in body||'capacity' in body)out.class_capacity=Math.round(clampSetting(body.class_capacity??body.capacity,6,1,50));
+  for(const k of['plan_ab_days','plan_c_days'])if(k in body){
+    const days=[...new Set((Array.isArray(body[k])?body[k]:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))];
+    if(days.length)out[k]=days.sort((a,b)=>((a+6)%7)-((b+6)%7));}
+  if('allow_data_export' in body)out.allow_data_export=body.allow_data_export!==false&&body.allow_data_export!=='false';
+  return Object.fromEntries(SETTING_KEYS.map(k=>[k,out[k]]));}
+app.get('/api/settings',async(req,res)=>{
+  if(pool){try{const r=await pool.query('SELECT data FROM settings WHERE studio_id=1');
+    if(r.rows[0]?.data)mem.settings=sanitizeSettings(r.rows[0].data);}catch(e){}}
+  res.json(mem.settings);});
+app.patch('/api/settings',async(req,res)=>{
+  try{mem.settings=sanitizeSettings(req.body||{});
+    if(pool)await pool.query(`INSERT INTO settings(studio_id,data) VALUES(1,$1)
+      ON CONFLICT(studio_id) DO UPDATE SET data=settings.data||EXCLUDED.data`,[JSON.stringify(mem.settings)]);
+    res.json(mem.settings);}
+  catch(e){console.error('settings patch',e);res.status(500).json({error:'Could not save settings'})}});
 app.post('/api/students',(req,res)=>{const s={id:Date.now(),studio_id:1,credits:8,status:'active',...req.body};mem.students.push(s);res.status(201).json(s)});
 app.post('/api/bookings',(req,res)=>{const c=mem.classes.find(x=>x.id==req.body.class_id);if(!c||c.booked>=c.capacity)return res.status(409).json({error:'Class full'});c.booked++;const b={id:Date.now(),studio_id:1,status:'booked',...req.body};mem.bookings.push(b);res.status(201).json(b)});
 app.post('/api/leads',(req,res)=>{const lead={id:Date.now(),...req.body};mem.leads.push(lead);res.status(201).json({ok:true,ref:makeRef(),lead})});
