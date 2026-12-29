@@ -236,10 +236,20 @@ body.app-mode .app-bar{display:block}
 .app-user{display:flex;align-items:center;gap:12px;flex-wrap:wrap;font-size:14px}
 .btn-light{background:#fff;color:#0b3b36;border:0}
 @media(max-width:700px){.auth-card{padding:24px}}
+
+.plain-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
+.plain-card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px}
+.plain-card .num{width:38px;height:38px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-weight:900;margin-bottom:12px}
+.faq details{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:12px 0}
+.faq summary{cursor:pointer;font-weight:900;font-size:17px}
+.faq p{color:var(--muted);line-height:1.65;margin:10px 0 0}
+.number-guide{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.number-guide div{background:#f0fdf9;border:1px solid #99f6e4;border-radius:14px;padding:14px;color:#134e4a;line-height:1.5}
+@media(max-width:800px){.plain-grid,.number-guide{grid-template-columns:1fr}}
 </style></head><body>
 <header><div class="wrap nav">
 <a class="logo" href="/"><span class="logo-mark">💬</span>ClassBookingOnChat</a>
-<nav class="links"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#pricing">Pricing</a><a href="#setup">Setup</a><a href="#console">Demo console</a><span id="navAuth"><a href="/login">Log in</a> <a class="btn btn-teal btn-small" href="/signup">Sign up free</a></span></nav>
+<nav class="links"><a href="#features">Features</a><a href="#demo">Live demo</a><a href="#pricing">Pricing</a><a href="#setup">Setup</a><a href="#console">Demo console</a><a href="#faq">Questions</a><span id="navAuth"><a href="/login">Log in</a> <a class="btn btn-teal btn-small" href="/signup">Sign up free</a></span></nav>
 </div></header>
 
 <div class="app-bar"><div class="wrap">
@@ -277,9 +287,9 @@ body.app-mode .app-bar{display:block}
 <div>
 <span class="eyebrow">● WhatsApp booking for studios</span>
 <h1>Students book on WhatsApp. <em>You just teach.</em></h1>
-<p class="lead">No app to download, no spreadsheet to wrestle. Students book, cancel and check credits in chat — while your schedule, attendance, payments and reminders run themselves in one beautiful console.</p>
+<p class="lead">Your students already use WhatsApp. They tap to book or cancel — no new app and no password for them. You see today’s classes, who is coming, payments and reminders in one simple private page.</p>
 <div class="hero-ctas"><a class="btn btn-primary" href="#setup" onclick="startSetup()">Start 14-day free trial →</a><a class="btn btn-ghost" href="#demo">▶ Try the live demo</a></div>
-<div class="trust"><span><b>2 min</b>student booking</span><span><b>0</b>spreadsheets</span><span><b>24×7</b>auto reminders</span><span><b>Your number</b>your data</span></div>
+<div class="trust"><span><b>14 days free</b>no card needed</span><span><b>2 minutes</b>to set up</span><span><b>Your number</b>your students & data</span><span><b>Cancel anytime</b>export your data</span></div>
 </div>
 <div class="hero-media">
 <video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="metadata" poster="/video/poster.jpg" aria-label="67-second demo: WhatsApp class booking, setup, reminders and studio console">
@@ -290,6 +300,14 @@ body.app-mode .app-bar{display:block}
 </div>
 </div></div>
 
+<section id="how"><div class="wrap">
+<span class="kicker">How it works</span><h2>Three simple steps.<br>No technical knowledge needed.</h2>
+<div class="plain-grid">
+<div class="plain-card"><div class="num">1</div><h3>Tell us two numbers</h3><p>Your <b>studio WhatsApp number</b> (students message this) and your <b>teacher number</b> (you get alerts here). We add sample class times and plans for you.</p></div>
+<div class="plain-card"><div class="num">2</div><h3>Share one WhatsApp link</h3><p>Put the link on Instagram, Google, or your studio door. Students tap it, choose a class, and get a confirmation in WhatsApp.</p></div>
+<div class="plain-card"><div class="num">3</div><h3>Open your private page</h3><p>Log in at <b>classbookingonchat.com/app</b> to see bookings, change class times or prices, and check who has paid. Tap ⚙ Settings to change anything.</p></div>
+</div></div></section>
+
 <section id="features"><div class="wrap">
 <span class="kicker">Why studios switch</span><h2>Everything a class studio needs,<br>nothing it doesn't.</h2>
 <p class="sub">Built from a real Pilates studio's daily workflow — bookings, credits, carryforward, walk-ins, demo classes and teacher alerts included.</p>
@@ -297,7 +315,7 @@ body.app-mode .app-bar{display:block}
 <div class="card"><div class="icon">💬</div><h3>Conversational booking</h3><p>“book tomorrow 5pm” just works — with tap buttons, seat checks, cancellations and waitlists handled automatically.</p></div>
 <div class="card"><div class="icon">🎟️</div><h3>Credits & plans</h3><p>8 / 12 / 20-class plans, carryforward limits, demo classes and renewals — deducted and refunded correctly, every time.</p></div>
 <div class="card"><div class="icon">🔔</div><h3>Reminders & alerts</h3><p>Students get evening + 2-hour reminders. You get a 1-hour class summary with names — no empty-class noise.</p></div>
-<div class="card"><div class="icon">🛡️</div><h3>Subscription gate</h3><p>Payment reminders, a fair grace period, polite auto-pause if unpaid, and instant resume on payment.</p></div>
+<div class="card"><div class="icon">🛡️</div><h3>Fair payment reminders</h3><p>We remind you before payment is due and give 5 extra days. Only then does booking pause, and it restarts as soon as you pay.</p></div>
 </div>
 <div class="gallery">
 <figure><img src="/images/hero-reformer.jpg" alt="Reformer Pilates session"><figcaption>Reformer & mat classes</figcaption></figure>
@@ -336,14 +354,14 @@ body.app-mode .app-bar{display:block}
 
 <section id="pricing"><div class="wrap">
 <span class="kicker">Pricing</span><h2>Simple pricing, in your currency.</h2>
-<p class="sub">14-day free trial on every plan. Meta WhatsApp message charges are billed by Meta to your own account — typically a few paise per utility message in India.</p>
+<p class="sub">Price is <b>per studio, per month</b> — not per student. Every plan starts with <b>14 days free and no card</b>. WhatsApp (Meta) may charge a small separate fee for some reminder messages, paid directly to Meta; replies inside a normal student chat are usually included in Meta’s free service window.</p>
 <div class="toggle" role="tablist"><button id="curInr" class="on" onclick="setCurrency('inr')">🇮🇳 India ₹</button><button id="curUsd" onclick="setCurrency('usd')">🌍 Other countries $</button></div>
 <div class="grid g3" id="priceGrid"></div>
-<p class="note">Annual billing: 2 months free. Cancel anytime — export all your students, bookings and payments before you go. Your WhatsApp number and data always remain yours.</p>
+<p class="note"><b>Example:</b> a solo teacher in India can start free, then pay ₹499/month. Outside India, plans are shown in US dollars; your bank may convert to euros, dirhams, reais, rupiah or your local currency. Annual billing gives 2 months free. Taxes, if applicable, are shown before you pay. Cancel anytime and export your students, bookings and payments. Your WhatsApp number and data remain yours.</p>
 </div></section>
 
 <section class="setup-band" id="setup"><div class="wrap">
-<span class="kicker">Self-serve setup</span><h2>Set up in about 2 minutes.<br>Just two numbers.</h2>
+<span class="kicker">Easy setup</span><h2>Set up in about 2 minutes.<br>Just two numbers.</h2>
 <p class="sub">Studio name, your login, WhatsApp number and teacher number — that's it. Country & timezone are auto-detected; timetable, student plans, capacity, demo price, reminders and billing start with sensible defaults and live in your console ⚙ Settings, editable anytime.</p>
 
 <div class="wizard" id="wizard">
@@ -358,15 +376,16 @@ body.app-mode .app-bar{display:block}
 <form id="setupForm" novalidate>
 <!-- Minimal setup: studio, login, WhatsApp + teacher numbers only -->
 <div class="wiz-pane" data-pane="1">
+<div class="number-guide"><div><b>1 · Studio WhatsApp number</b><br>Students send “Hi” and book here. Use a dedicated number that is <b>not currently open in the WhatsApp phone app</b>.</div><div><b>2 · Teacher number</b><br>Your personal WhatsApp. Only you receive class alerts here; students do not book on this number.</div></div>
 <div class="wiz-grid">
 <div class="field"><label>Studio name *</label><input name="studio_name" autocomplete="organization" placeholder="e.g. Sunrise Pilates Studio" required></div>
 <div class="field"><label>Email (your login) *</label><input name="email" type="email" autocomplete="email" placeholder="you@studio.com" required></div>
 <div class="field"><label>Create password *</label><input name="account_password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters — for /app login">
 <div class="hint" id="wizPasswordHint">This creates your private studio login. Already signed up? Use the same email + password, or log in first.</div></div>
-<div class="field"><label>Studio WhatsApp number *</label><input name="whatsapp_number" type="tel" autocomplete="tel" placeholder="+91 ••••• •••••" required>
-<div class="hint">Students message this number to book. It must not be active in the WhatsApp app.</div></div>
-<div class="field"><label>Teacher number *</label><input name="teacher_phone" type="tel" autocomplete="tel" placeholder="+91 …" required>
-<div class="hint">Gets the class summary with attending names before each class.</div></div>
+<div class="field"><label>Studio WhatsApp number *</label><input name="whatsapp_number" type="tel" autocomplete="tel" placeholder="e.g. +91 98765 43210 / +33 6 12 34 56 78" required>
+<div class="hint">Students message this number to book. Include country code. It must not be active in the WhatsApp phone app — if it is, use a new SIM/eSIM number for the studio.</div></div>
+<div class="field"><label>Teacher number *</label><input name="teacher_phone" type="tel" autocomplete="tel" placeholder="With country code, e.g. +971 …" required>
+<div class="hint">Your personal number. Gets “who is coming” before each class. This can be your normal WhatsApp.</div></div>
 </div>
 <p class="note" id="countryHint">🌍 Country & timezone auto-detected. Defaults applied: Mon–Fri classes 8 AM / 9:30 AM / 5 PM / 7 PM, max 6 per class, Plan A/B/C ₹3,000/₹5,000/₹8,000, free demo, reminders on — all editable in ⚙ Settings. Next, Meta verifies your WhatsApp number with an OTP; your number and data stay yours.</p>
 <div class="checks" style="margin-top:14px"><label><input type="checkbox" name="agree" id="wizAgree"> I agree to the trial terms; payment reminders + 5-day grace before any pause</label></div>
@@ -410,7 +429,7 @@ body.app-mode .app-bar{display:block}
 <h3 style="margin-top:0;font-size:20px">Book your free trial</h3>
 <form onsubmit="lead(event)">
 <div class="field"><label>Studio name</label><input name="name" placeholder="e.g. Sunrise Pilates Studio" required></div>
-<div class="field"><label>Your WhatsApp number</label><input name="phone" placeholder="+91 …" required></div>
+<div class="field"><label>Your WhatsApp number</label><input name="phone" placeholder="With country code, e.g. +971 …" required></div>
 <button class="btn btn-primary" style="width:100%">Create my trial & open setup →</button>
 <div class="success" id="leadOut"></div>
 </form></div>
@@ -418,7 +437,7 @@ body.app-mode .app-bar{display:block}
 
 <section class="console-band" id="console"><div class="wrap">
 <span class="kicker" id="consoleKicker">Demo studio console</span><h2 id="consoleHeading">One calm screen for the whole studio.</h2>
-<p class="sub" id="consoleSub">Schedule, students, bookings, payments, messages and settings — backed by Postgres transactions, so seats and credits can never double-book. <b>Public demo below</b> with sample data — <a href="/signup">sign up free</a> or <a href="/login">log in</a> for your own private studio console at <b>/app</b>.</p>
+<p class="sub" id="consoleSub">Schedule, students, bookings, payments, messages and settings — seats and class credits are checked carefully, so a class cannot be overfilled by mistake. <b>Public demo below</b> with sample data — <a href="/signup">sign up free</a> or <a href="/login">log in</a> for your own private studio console at <b>/app</b>.</p>
 <div class="console-shell">
 <div class="console-top"><div><h3 id="consoleTitle">Pilates With Neelam · Demo studio</h3><p id="consoleMeta">Asia/Kolkata · Growth plan · Trial</p></div><span class="pill amber" id="modePill">DEMO</span> <span class="pill green" id="dbPill">● Checking…</span></div>
 <div class="tabs" id="tabs"></div>
@@ -426,10 +445,21 @@ body.app-mode .app-bar{display:block}
 </div>
 </div></section>
 
+<section class="faq" id="faq"><div class="wrap">
+<span class="kicker">Questions, in plain words</span><h2>Before you start</h2>
+<details open><summary>Do my students need a new app or password?</summary><p>No. They use WhatsApp, which they already know. Only you log in to your private studio page.</p></details>
+<details><summary>Can I use my personal WhatsApp number for bookings?</summary><p>Please use a separate studio number for student bookings. That number connects to the booking system and cannot also stay open in the WhatsApp phone app. Keep your personal number as the teacher-alert number.</p></details>
+<details><summary>What happens after the 14-day free trial?</summary><p>You choose a monthly plan only if you want to continue. No card is taken for the trial. If a later payment is missed, we remind you and give 5 extra days before bookings pause.</p></details>
+<details><summary>Are WhatsApp messages free?</summary><p>Our monthly price covers the booking system. WhatsApp’s owner, Meta, may charge your own Meta account a small fee for some reminder messages outside the free reply window. The amount depends on your country and message type.</p></details>
+<details><summary>What language and currency will I see?</summary><p>The website and setup are in simple English today. Your timezone is detected automatically. India pricing is in rupees; other countries are shown in US dollars and your bank converts the payment. Tell us your preferred student-message language during setup so we can help you check wording before go-live.</p></details>
+<details><summary>What if I get stuck?</summary><p>Start with the free trial and use the setup reference shown on screen. Keep that reference and contact us from the email or WhatsApp number you used for setup, describing the step where you stopped. Do not send passwords or one-time codes to anyone.</p></details>
+<details><summary>Can I leave and take my data?</summary><p>Yes. Cancel anytime, export students, bookings and payments, and keep your WhatsApp number. Your studio data is not shared with other studios.</p></details>
+</div></section>
+
 <footer><div class="wrap foot">
 <div><a href="#top">💬 ClassBookingOnChat</a><p style="max-width:380px">WhatsApp booking for Pilates, yoga & fitness studios. Students book in chat; teachers manage everything in one console.</p></div>
-<div><p><a href="#demo">Live demo</a><br><a href="#pricing">Pricing</a><br><a href="#setup">Setup guide</a><br><a href="#console">Studio console</a></p></div>
-<div><p>Privacy-first · Export anytime<br>Your number, your data<br>© 2026 ClassBookingOnChat</p></div>
+<div><p><a href="#demo">Live demo</a><br><a href="#pricing">Pricing</a><br><a href="#setup">Setup guide</a><br><a href="#console">Studio console</a><br><a href="#faq">Questions & help</a></p></div>
+<div><p>Need help? See <a href="#faq">Questions & help</a><br>Privacy-first · Export anytime<br>Your number, your data<br>© 2026 ClassBookingOnChat</p></div>
 </div></footer>
 <div class="modal-backdrop" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle" onclick="if(event.target===this)closeSettingsEditor()">
 <div class="modal">
@@ -500,12 +530,12 @@ const PLANS=[
 let currency='inr';
 function setCurrency(c){currency=c;$('curInr').classList.toggle('on',c==='inr');$('curUsd').classList.toggle('on',c==='usd');renderPricing()}
 function renderPricing(){$('priceGrid').innerHTML=PLANS.map(p=>`<div class="card price-card ${p.pop?'pop':''}">${p.pop?'<span class="badge">Most popular</span>':''}<h3>${p.name}</h3><p>${p.tag}</p><div class="price">${currency==='inr'?'₹'+p.inr.toLocaleString('en-IN'):'$'+p.usd}<span>/month</span></div><p>${currency==='inr'?'Billed in INR via UPI / cards':'Billed in USD via cards'}</p><ul>${p.features.map(f=>`<li>${f}</li>`).join('')}</ul><a class="btn ${p.pop?'btn-primary':'btn-ghost'}" style="width:100%" href="#setup" onclick="startSetup('${p.name.toLowerCase()}')">Start 14-day free trial</a></div>`).join('')}
-renderPricing();
+try{if(Intl.DateTimeFormat().resolvedOptions().timeZone!=='Asia/Kolkata')setCurrency('usd');else renderPricing()}catch(e){renderPricing()}
 
 /* ---------- Setup screenshots (illustrated screens) ---------- */
 const SETUP=[
 {t:'Create your studio',d:'Studio name + login only. Country, timezone and language auto-detected.',ui:'<div class="mock-line teal"></div><div class="mock-line"></div><div class="mock-line short"></div><span class="mock-btn">Continue →</span>'},
-{t:'Add two numbers',d:'Studio WhatsApp number + teacher number. Meta then verifies with OTP; webhook connects automatically.',ui:'<div class="mock-chat white">Meta · Choose WhatsApp number</div><div class="mock-chat">✓ Number verified</div><span class="mock-btn">Connect</span>'},
+{t:'Add two numbers',d:'Studio WhatsApp number + teacher number. WhatsApp sends you a one-time code; we connect it for you.',ui:'<div class="mock-chat white">Meta · Choose WhatsApp number</div><div class="mock-chat">✓ Number verified</div><span class="mock-btn">Connect</span>'},
 {t:'Defaults, then ⚙ Settings',d:'Timetable, plans, capacity and reminders start with smart defaults — edit anytime with the gear in your console.',ui:'<div class="mock-line"></div><div class="mock-line teal"></div><div class="mock-line short"></div><span class="mock-btn">⚙ Settings</span>'},
 {t:'Send a test “hi”',d:'Message your studio number and book a test class exactly like a student would.',ui:'<div class="mock-chat white">hi</div><div class="mock-chat">Hi Priya! 👋 Book a class · My bookings · Credits left</div>'},
 {t:'Check your console',d:'See the booking, credits and teacher alert appear instantly in your dashboard.',ui:'<div class="mock-line teal"></div><div class="mock-line"></div><div class="mock-chat">🔔 5 PM Mat Pilates · 4 attending</div>'},
@@ -700,10 +730,10 @@ capacity:`<div class="field"><label>Max students per class</label>
  ${dayPick('plan_ab_days',s.plan_ab_days,'Plan A / B class days')}
  ${dayPick('plan_c_days',s.plan_c_days,'Plan C class days')}`,
 whatsapp:`<div class="field"><label>Studio WhatsApp number</label>
- <input name="whatsapp_number" type="tel" value="${esc(s.whatsapp.number)}" placeholder="+91 …" required>
+ <input name="whatsapp_number" type="tel" value="${esc(s.whatsapp.number)}" placeholder="With country code, e.g. +971 …" required>
  <div class="hint">Students message this number to book.</div></div>
  <div class="field"><label>Teacher number</label>
- <input name="teacher_number" type="tel" value="${esc(s.whatsapp.teacher_number)}" placeholder="+91 …" required>
+ <input name="teacher_number" type="tel" value="${esc(s.whatsapp.teacher_number)}" placeholder="With country code, e.g. +971 …" required>
  <div class="hint">Gets the class summary before each class.</div></div>
  <div class="field"><label>Display name on WhatsApp</label>
  <input name="display_name" value="${esc(s.whatsapp.display_name)}" placeholder="e.g. Sunrise Pilates"></div>`,
@@ -813,7 +843,7 @@ if(id==='students'){let rows=await api(API_BASE+'/students');const isDemo=!APP_M
 $('panel').innerHTML=`<div class="panel-head"><h4>Students</h4><span class="pill teal">${rows.length} students</span></div>${isDemo?demoBanner('Student list preview.'):''}
 <form class="inline-form" onsubmit="return addStudent(event)">
 <div><label>Full name</label><input name="name" placeholder="e.g. Ananya Verma" required></div>
-<div><label>WhatsApp number</label><input name="phone" placeholder="+91 …" required></div>
+<div><label>WhatsApp number</label><input name="phone" placeholder="With country code, e.g. +971 …" required></div>
 <div><label>Plan</label><select name="plan"><option>Plan A</option><option>Plan B</option><option>Plan C</option></select></div>
 <button class="btn btn-teal">+ Add student</button></form>`+
 table(['Student','WhatsApp','Plan','Credits','Status','Note'],rows.map(s=>`<tr><td><span class="avatar-sm">${initials(s.name)}</span><b>${esc(s.name)}</b></td><td>${esc(s.phone)}</td><td>${esc(s.plan||'—')}</td><td><b>${s.credits??'—'}</b></td><td>${pill(s.status||'active')}</td><td>${esc(s.note||'—')}</td></tr>`));return}
