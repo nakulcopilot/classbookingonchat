@@ -9,7 +9,11 @@ app.use((err,req,res,next)=>{if(err&&(err.type==='entity.parse.failed'||err inst
 app.use((req,res,next)=>{if(!['GET','HEAD','OPTIONS'].includes(req.method)&&req.headers.origin){
   try{if(new URL(req.headers.origin).host!==req.headers.host)return res.status(403).json({error:'Cross-origin request blocked'})}catch{return res.status(403).json({error:'Bad origin'})}}
   next()});
-const mem={studios:[{id:1,name:'Pilates With Neelam (Demo)',slug:'demo',timezone:'Asia/Kolkata',plan:'growth',status:'trial',trial_ends:'2027-01-12'}],
+// Launch offer: one Standard package only (single teacher, up to 50 students).
+// Legacy tier values (starter/growth/pro) are accepted from old clients/data and normalized.
+const BILLING_PLANS={standard:{name:'Standard',inr:499,usd:39,eur:35,max_teachers:1,max_students:50}};
+const normalizeBillingPlan=()=>'standard';
+const mem={studios:[{id:1,name:'Pilates With Neelam (Demo)',slug:'demo',timezone:'Asia/Kolkata',plan:'standard',status:'trial',trial_ends:'2027-01-12'}],
 students:[{id:1,studio_id:1,name:'Priya Sharma',phone:'+91 ••••• •••••',plan:'Plan A',credits:7,status:'active'},{id:2,studio_id:1,name:'Emma Wilson',phone:'+44 ••••• •••••',plan:'Plan B',credits:9,status:'active'}],
 classes:[{id:1,studio_id:1,title:'Mat Pilates',starts_at:new Date(Date.now()+864e5).toISOString(),capacity:6,booked:2},{id:2,studio_id:1,title:'Reformer',starts_at:new Date(Date.now()+900e5).toISOString(),capacity:6,booked:1}],
 bookings:[{id:1,studio_id:1,student:'Priya Sharma',class_title:'Mat Pilates',status:'booked'}],
@@ -33,7 +37,7 @@ CREATE INDEX IF NOT EXISTS idx_users_studio ON users(studio_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_expires ON sessions(expires_at);
 CREATE TABLE IF NOT EXISTS leads(id SERIAL PRIMARY KEY,ref TEXT UNIQUE,name TEXT,phone TEXT,plan TEXT,source TEXT,status TEXT DEFAULT 'new',created_at TIMESTAMPTZ DEFAULT now());`);
-await pool.query(`INSERT INTO studios(name,slug,timezone,plan,status,trial_ends) VALUES('Pilates With Neelam (Demo)','demo','Asia/Kolkata','growth','trial',CURRENT_DATE+14) ON CONFLICT(slug) DO NOTHING`);
+await pool.query(`INSERT INTO studios(name,slug,timezone,plan,status,trial_ends) VALUES('Pilates With Neelam (Demo)','demo','Asia/Kolkata','standard','trial',CURRENT_DATE+14) ON CONFLICT(slug) DO NOTHING`);
 await pool.query(`ALTER TABLE studios ADD COLUMN IF NOT EXISTS setup_ref TEXT UNIQUE;
 ALTER TABLE studios ADD COLUMN IF NOT EXISTS owner_name TEXT;
 ALTER TABLE studios ADD COLUMN IF NOT EXISTS email TEXT;
@@ -57,6 +61,9 @@ ALTER TABLE payments ADD COLUMN IF NOT EXISTS student TEXT;
 ALTER TABLE payments ADD COLUMN IF NOT EXISTS note TEXT;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users(lower(email));
 CREATE INDEX IF NOT EXISTS idx_studios_setup_ref ON studios(setup_ref);`);
+await pool.query(`UPDATE studios SET plan='standard' WHERE plan IS DISTINCT FROM 'standard';
+UPDATE subscriptions SET plan='standard' WHERE plan IS DISTINCT FROM 'standard';
+UPDATE leads SET plan='standard' WHERE plan IS DISTINCT FROM 'standard'`);
 console.log('Postgres migrated + demo seeded');}
 
 // ---------- Auth: email + scrypt password, httpOnly session cookie ----------
@@ -65,7 +72,7 @@ const SESSION_COOKIE='cb_session';const SESSION_DAYS=30;
 const DEFAULT_TIMETABLE={days:[1,2,3,4,5],capacity:6,generate_days:14,slots:[{title:'Mat Pilates',time:'08:00',capacity:6,days:[1,2,3,4,5]},{title:'Reformer',time:'09:30',capacity:6,days:[1,2,3,4,5]},{title:'Mat Pilates',time:'17:00',capacity:6,days:[1,2,3,4,5]},{title:'Reformer',time:'19:00',capacity:6,days:[1,2,3,4,5]}]};
 const DEFAULT_STUDENT_PLANS=[{name:'Plan A',classes:8,price:3000},{name:'Plan B',classes:12,price:5000},{name:'Plan C',classes:20,price:8000}];
 const DEFAULT_SETTINGS={demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true,
-whatsapp:{number:'',teacher_number:'',display_name:'',status:'pending_connection'},timetable:DEFAULT_TIMETABLE,student_plans:DEFAULT_STUDENT_PLANS,billing:{plan:'growth',cycle:'monthly',currency:'INR',trial_days:14,status:'trial'}};
+whatsapp:{number:'',teacher_number:'',display_name:'',status:'pending_connection'},timetable:DEFAULT_TIMETABLE,student_plans:DEFAULT_STUDENT_PLANS,billing:{plan:'standard',plan_name:'Standard',max_teachers:1,max_students:50,cycle:'monthly',currency:'INR',price:499,cycle_price:499,annual_note:'Annual billing: 2 months free (pay 10 months)',meta_fees_included:false,trial_days:14,status:'trial'}};
 const cleanEmail=v=>String(v??'').trim().toLowerCase().slice(0,160);
 const validEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v||'');
 async function hashPassword(password){
@@ -143,7 +150,7 @@ function validateCredentials(body={}){
   if(password.length<8)fields.password='Password must be at least 8 characters';
   if(password.length>200)fields.password='Password is too long';
   return {email,password,fields};}
-async function createStudioRecord({name,owner_name='',email='',timezone='Asia/Kolkata',plan='growth',country='',city='',language='en',currency='INR'}){
+async function createStudioRecord({name,owner_name='',email='',timezone='Asia/Kolkata',plan='standard',country='',city='',language='en',currency='INR'}){plan=normalizeBillingPlan(plan);
   const slugBase=(String(name||'studio').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'studio').slice(0,50);
   const slug=slugBase+'-'+crypto.randomBytes(3).toString('hex');
   const trialEnds=new Date(Date.now()+14*864e5);
@@ -176,7 +183,7 @@ app.post('/api/auth/signup',authRateLimit,async(req,res)=>{
     if(Object.keys(fields).length)return res.status(400).json({ok:false,error:'Please fix the highlighted fields',fields});
     if(await findUserByEmail(email))return res.status(409).json({ok:false,error:'An account with this email already exists — please log in',fields:{email:'Already registered'}});
     const studio=await createStudioRecord({name:studioName,owner_name:name,email,
-      timezone:String(body.timezone||'Asia/Kolkata').slice(0,60),plan:['starter','growth','pro'].includes(body.plan)?body.plan:'growth',
+      timezone:String(body.timezone||'Asia/Kolkata').slice(0,60),plan:normalizeBillingPlan(body.plan),
       country:String(body.country||'').slice(0,60),city:String(body.city||'').slice(0,80)});
     let user;
     try{user=await createUserRecord({studio_id:studio.id,name,email,password_hash:await hashPassword(password)});}
@@ -228,11 +235,11 @@ function sanitizeNestedSettings(body,base,out){
     price:clampSetting(pl.price,DEFAULT_STUDENT_PLANS[i]?.price||0,0,1000000)}));
   if(body.billing&&typeof body.billing==='object'||base.billing){
     const b={...(base.billing||{}),...(body.billing||{})};
-    const bp=['starter','growth','pro'].includes(b.plan)?b.plan:'growth';
+    const bp=normalizeBillingPlan(b.plan);
     const cur=cleanS(b.currency||'INR',3).toUpperCase();const cyc=b.cycle==='annual'?'annual':'monthly';
-    const pr=typeof BILLING_PLANS!=='undefined'&&BILLING_PLANS[bp]?(cur==='INR'?BILLING_PLANS[bp].inr:cur==='EUR'?BILLING_PLANS[bp].eur:BILLING_PLANS[bp].usd):null;
-    out.billing={plan:bp,plan_name:typeof BILLING_PLANS!=='undefined'?BILLING_PLANS[bp]?.name||null:null,
-      max_students:typeof BILLING_PLANS!=='undefined'?BILLING_PLANS[bp]?.max_students??null:null,
+    const pr=cur==='INR'?BILLING_PLANS[bp].inr:cur==='EUR'?BILLING_PLANS[bp].eur:BILLING_PLANS[bp].usd;
+    out.billing={plan:bp,plan_name:BILLING_PLANS[bp].name,max_teachers:BILLING_PLANS[bp].max_teachers,
+      max_students:BILLING_PLANS[bp].max_students,
       cycle:cyc,currency:cur,price:pr,cycle_price:pr==null?null:(cyc==='annual'?pr*10:pr),
       annual_note:'Annual billing: 2 months free (pay 10 months)',meta_fees_included:false,
       trial_days:14,status:cleanS(b.status||'trial',40)};}
@@ -330,6 +337,10 @@ async function addStudent(studioId,body={}){
   const plan=String(body.plan||'Plan A').trim().slice(0,40);
   const credits=Math.min(100,Math.max(0,Number(body.credits??8)||0));
   if(name.length<2||!/^\+?\d{8,15}$/.test(phone)){const e=new Error('Add student name and a valid WhatsApp number');e.status=400;throw e}
+  const activeStudents=pool
+    ?Number((await pool.query(`SELECT COUNT(*)::int AS n FROM students WHERE studio_id=$1 AND COALESCE(status,'active')='active' AND phone<>$2`,[studioId,phone])).rows[0].n)
+    :mem.students.filter(x=>+x.studio_id===+studioId&&(x.status||'active')==='active'&&x.phone!==phone).length;
+  if(activeStudents>=BILLING_PLANS.standard.max_students){const e=new Error('Standard package includes up to 50 students. Please contact support@classbookingonchat.com before adding more.');e.status=409;throw e}
   if(pool){
     try{const r=await pool.query(`INSERT INTO students(studio_id,name,phone,plan,credits,status) VALUES($1,$2,$3,$4,$5,'active') RETURNING *`,
       [studioId,name,phone,plan,credits]);return r.rows[0];}
@@ -415,7 +426,7 @@ app.post('/api/leads',async(req,res)=>{try{
   const b=req.body||{};
   const name=String(b.name||b.studio_name||b.studio||'').trim().slice(0,120);
   const phone=String(b.phone||b.whatsapp||b.whatsapp_number||'').trim().replace(/[\s()-]/g,'').slice(0,24);
-  const plan=['starter','growth','pro'].includes(String(b.plan||'').toLowerCase())?String(b.plan).toLowerCase():'growth';
+  const plan=normalizeBillingPlan(b.plan);
   const source=String(b.source||'website').trim().slice(0,60);
   const fields={};if(name.length<2)fields.name='Studio name is required';
   if(!/^\+?\d{8,15}$/.test(phone))fields.phone='Enter WhatsApp number with country code';
@@ -427,7 +438,6 @@ app.post('/api/leads',async(req,res)=>{try{
 }catch(e){console.error('lead',e);res.status(500).json({ok:false,error:'Could not save your details — please retry'})}});
 
 // ---------- Active self-serve setup flow ----------
-const BILLING_PLANS={starter:{name:'Starter',inr:499,usd:39,eur:35,max_students:50},growth:{name:'Growth',inr:999,usd:69,eur:59,max_students:150},pro:{name:'Pro',inr:1999,usd:119,eur:99,max_students:null}};
 const COUNTRY_DEFAULTS={India:{timezone:'Asia/Kolkata',language:'en',currency:'INR',dial:'+91'},France:{timezone:'Europe/Paris',language:'fr',currency:'EUR',dial:'+33'},UAE:{timezone:'Asia/Dubai',language:'en',currency:'AED',dial:'+971'},'United States':{timezone:'America/New_York',language:'en',currency:'USD',dial:'+1'},'United Kingdom':{timezone:'Europe/London',language:'en',currency:'GBP',dial:'+44'},Other:{timezone:'UTC',language:'en',currency:'USD',dial:''}};
 const clean=(v,max=160)=>String(v??'').trim().slice(0,max);
 const slugify=v=>clean(v,80).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'studio';
@@ -460,10 +470,10 @@ function normalizeSetup(body={}){
   const studentPlans=(plansIn&&plansIn.length?plansIn:[
     {name:'Plan A',classes:8,price:3000},{name:'Plan B',classes:12,price:5000},{name:'Plan C',classes:20,price:8000}
   ]).slice(0,6).map((p,i)=>({name:clean(p.name||('Plan '+(i+1)),40),classes:num(p.classes,8,1,100),price:num(p.price,0,0,1000000)}));
-  const billingPlan=clean(billing.plan||body.billing_plan||body.plan||'growth',20).toLowerCase();
+  const billingPlan=normalizeBillingPlan(billing.plan||body.billing_plan||body.plan);
   const currency=clean(billing.currency||studio.currency||body.currency||defaults.currency,3).toUpperCase();
   const cycle=clean(billing.cycle||'monthly',20).toLowerCase()==='annual'?'annual':'monthly';
-  const price=BILLING_PLANS[billingPlan]?(currency==='INR'?BILLING_PLANS[billingPlan].inr:currency==='EUR'?BILLING_PLANS[billingPlan].eur:BILLING_PLANS[billingPlan].usd):null;
+  const price=currency==='INR'?BILLING_PLANS[billingPlan].inr:currency==='EUR'?BILLING_PLANS[billingPlan].eur:BILLING_PLANS[billingPlan].usd;
   const accountIn=body.account||{};
   return {
     account:{name:clean(accountIn.name||studio.owner_name||body.owner_name,120),
@@ -489,7 +499,7 @@ function normalizeSetup(body={}){
     },
     timetable:{days,slots,capacity:num(tt.capacity??body.capacity,6,1,50),generate_days:num(tt.generate_days,14,1,31)},
     student_plans:studentPlans,
-    billing:{plan:billingPlan,plan_name:BILLING_PLANS[billingPlan]?.name||null,max_students:BILLING_PLANS[billingPlan]?.max_students??null,cycle,currency,price,cycle_price:price==null?null:(cycle==='annual'?price*10:price),annual_note:'Annual billing: 2 months free (pay 10 months)',meta_fees_included:false,trial_days:14,status:'trial'},
+    billing:{plan:billingPlan,plan_name:BILLING_PLANS[billingPlan].name,max_teachers:BILLING_PLANS[billingPlan].max_teachers,max_students:BILLING_PLANS[billingPlan].max_students,cycle,currency,price,cycle_price:cycle==='annual'?price*10:price,annual_note:'Annual billing: 2 months free (pay 10 months)',meta_fees_included:false,trial_days:14,status:'trial'},
     rules:sanitizeSettings(body.rules||{}),
     checklist_overrides:(body.checklist&&typeof body.checklist==='object')?body.checklist:{}
   };
@@ -502,7 +512,6 @@ function validateSetup(d){
   if(!validPhone(d.whatsapp.teacher_number))fields['whatsapp.teacher_number']='Enter teacher number with country code';
   if(!d.timetable.slots.length)fields['timetable.slots']='Add at least one class slot';
   if(!d.student_plans.length)fields['student_plans']='Add at least one student plan';
-  if(!BILLING_PLANS[d.billing.plan])fields['billing.plan']='Choose Starter, Growth or Pro';
   return fields;
 }
 function buildChecklist(d,overrides={}){
@@ -513,7 +522,7 @@ function buildChecklist(d,overrides={}){
     whatsapp_connected:item(false,'Connect WhatsApp (Meta Embedded Signup)','Connect in Meta — OTP + display-name approval'),
     timetable:item(d.timetable.slots.length,'Timetable & classes generated (defaults — edit in ⚙ Settings)','Add class slots in console Settings'),
     student_plans:item(d.student_plans.length,'Student plans & pricing (defaults — edit in ⚙ Settings)','Add Plan A/B/C pricing in console Settings'),
-    billing_trial:item(!!BILLING_PLANS[d.billing.plan],'14-day free trial started (plan in ⚙ Settings)','Choose a billing plan in console Settings'),
+    billing_trial:item(true,'14-day free trial started — Standard package (1 teacher, up to 50 students)',''),
     test_booking:item(false,'Send a test “hi” & book','Message your studio number and book a test class'),
     go_live:item(false,'Go live & share booking number','Share on Instagram / Google / studio door')
   };
@@ -716,7 +725,7 @@ app.patch('/api/setup/:ref',optionalAuth,async(req,res)=>{
 app.get('/webhook/whatsapp',(req,res)=>{if(req.query['hub.verify_token']===(process.env.WA_VERIFY_TOKEN||'classbooking-verify'))return res.send(req.query['hub.challenge']);res.sendStatus(403)});
 app.post('/webhook/whatsapp',(req,res)=>{const studio=mem.studios[0];if(['paused','cancelled'].includes(studio.status))return res.json({ok:true,gated:true,reply:'Studio booking is temporarily unavailable. Please contact the studio.'});mem.messages.push({id:Date.now(),direction:'in',body:JSON.stringify(req.body).slice(0,500),created_at:new Date().toISOString()});res.json({ok:true,reply:'Hi! Reply BOOK to see classes, CREDITS for balance.'})});
 // Razorpay stub (replace with SDK + signature verify when keys added)
-app.post('/api/billing/razorpay/order',(req,res)=>res.json({stub:true,amount:(req.body.amount||999)*100,currency:'INR',note:'Add RAZORPAY_KEY_ID/SECRET to go live'}));
+app.post('/api/billing/razorpay/order',(req,res)=>res.json({stub:true,amount:(req.body.amount||499)*100,currency:'INR',note:'Add RAZORPAY_KEY_ID/SECRET to go live'}));
 app.post('/webhook/razorpay',(req,res)=>res.json({ok:true,stub:true,event:req.body.event||null}));
 app.use('/api',(req,res)=>res.status(404).json({ok:false,error:'Not found'}));
 app.use(express.static(path.join(__dirname,'public')));

@@ -30,10 +30,13 @@ Put behind nginx reverse proxy to 127.0.0.1:3000, systemd/pm2 for persistence.
 ## Self-serve setup
 Minimal wizard at `/#setup`: studio name, login email/password, WhatsApp number and teacher number only, then a go-live checklist. Country/timezone auto-detected (browser timezone, phone dial code fallback).
 - Setup collects login email + password: `POST /api/setup` creates the owner user + studio together and signs them in (or, when already logged in / credentials match an existing account, updates that user's studio). Passwords are never stored in setup data or the browser draft.
-- Creates/updates studio + default settings (Mon–Fri 8:00/9:30/17:00/19:00, capacity 6, Plan A/B/C 8/12/20 @ ₹3,000/₹5,000/₹8,000, free demo, reminders, Growth monthly billing) + 14 days of classes + trial subscription in Postgres (in-memory fallback without DATABASE_URL); returns `ref`, `checklist`, `classes_created`, `resume_url`, `app_url`.
+- Creates/updates studio + default settings (Mon–Fri 8:00/9:30/17:00/19:00, capacity 6, Plan A/B/C 8/12/20 @ ₹3,000/₹5,000/₹8,000, free demo, reminders, Standard package monthly billing (single teacher, up to 50 students; India ₹499/month, Europe €35/month, other countries $39/month; annual billing 2 months free; Meta message fees separate)) + 14 days of classes + trial subscription in Postgres (in-memory fallback without DATABASE_URL); returns `ref`, `checklist`, `classes_created`, `resume_url`, `app_url`.
 - `GET /api/setup/:ref` — resume state. `PATCH /api/setup/:ref` — update fields/checklist (e.g. `{"checklist":{"test_booking":true}}`). Once a studio has an owner account, resume/update require that owner's login.
 - Resume link: `/?setup=CB-XXXXXX#setup`. Draft autosaves in browser localStorage (without the password).
 
 Endpoints: /api/health, /api/auth/*, private /api/overview|students|classes|bookings|payments|messages|settings, public demo /api/demo/*, /api/leads, /api/setup, /api/setup/:ref, GET/POST /webhook/whatsapp, POST /webhook/razorpay (stub).
 
 - Timetable, student plans, capacity, demo price, cancellation/carryforward, reminders, WhatsApp/teacher numbers and billing are edited in the console **⚙ Settings** gear (`GET/PATCH /api/settings`); a timetable edit regenerates the next 14 days of setup classes.
+
+## Launch package
+One Standard package only: **1 teacher, up to 50 students**. India ₹499/month, Europe €35/month, other countries $39/month. Annual billing is 2 months free (pay 10 months). Meta (WhatsApp) message fees are not included. Legacy `starter`/`growth`/`pro` plan values from older clients/data are accepted and normalized to `standard`.
