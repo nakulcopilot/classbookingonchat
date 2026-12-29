@@ -59,7 +59,10 @@ console.log('Postgres migrated + demo seeded');}
 // ---------- Auth: email + scrypt password, httpOnly session cookie ----------
 const util=require('util');const scryptAsync=util.promisify(crypto.scrypt);
 const SESSION_COOKIE='cb_session';const SESSION_DAYS=30;
-const DEFAULT_SETTINGS={demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true};
+const DEFAULT_TIMETABLE={days:[1,2,3,4,5],capacity:6,generate_days:14,slots:[{title:'Mat Pilates',time:'08:00',capacity:6,days:[1,2,3,4,5]},{title:'Reformer',time:'09:30',capacity:6,days:[1,2,3,4,5]},{title:'Mat Pilates',time:'17:00',capacity:6,days:[1,2,3,4,5]},{title:'Reformer',time:'19:00',capacity:6,days:[1,2,3,4,5]}]};
+const DEFAULT_STUDENT_PLANS=[{name:'Plan A',classes:8,price:3000},{name:'Plan B',classes:12,price:5000},{name:'Plan C',classes:20,price:8000}];
+const DEFAULT_SETTINGS={demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true,
+whatsapp:{number:'',teacher_number:'',display_name:'',status:'pending_connection'},timetable:DEFAULT_TIMETABLE,student_plans:DEFAULT_STUDENT_PLANS,billing:{plan:'growth',cycle:'monthly',currency:'INR',trial_days:14,status:'trial'}};
 const cleanEmail=v=>String(v??'').trim().toLowerCase().slice(0,160);
 const validEmail=v=>/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v||'');
 async function hashPassword(password){
@@ -198,8 +201,34 @@ app.get('/api/auth/me',optionalAuth,(req,res)=>{
   res.json({ok:true,user:publicUser(req.auth.user),studio:req.auth.studio});});
 
 // ---------- Studio-scoped data APIs (private) + labelled public demo APIs ----------
-const SETTING_KEYS=['demo_price','demo_prevent_duplicates','cancel_cutoff_hours','carryforward_max','student_reminder_evening_time','student_reminder_hours_before','teacher_alert_hours_before','class_capacity','plan_ab_days','plan_c_days','allow_data_export'];
+const SETTING_KEYS=['demo_price','demo_prevent_duplicates','cancel_cutoff_hours','carryforward_max','student_reminder_evening_time','student_reminder_hours_before','teacher_alert_hours_before','class_capacity','plan_ab_days','plan_c_days','allow_data_export','whatsapp','timetable','student_plans','billing'];
 const clampSetting=(v,d,min,max)=>{const n=Number(v);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):d};
+function sanitizeNestedSettings(body,base,out){
+  const cleanS=(v,max=160)=>String(v??'').trim().slice(0,max);
+  const phone=v=>{let p=cleanS(v,24).replace(/[\s()-]/g,'');if(p.startsWith('00'))p='+'+p.slice(2);return /^\+?\d{8,15}$/.test(p)?p:''};
+  const daysOf=(v,d)=>{const a=[...new Set((Array.isArray(v)?v:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))];return a.length?a.sort((x,y)=>((x+6)%7)-((y+6)%7)):d};
+  if(body.whatsapp&&typeof body.whatsapp==='object'||base.whatsapp){
+    const w={...(base.whatsapp||{}),...(body.whatsapp||{})};
+    out.whatsapp={number:phone(w.number),teacher_number:phone(w.teacher_number),display_name:cleanS(w.display_name,120),status:cleanS(w.status||'pending_connection',40)};}
+  if(body.timetable&&typeof body.timetable==='object'||base.timetable){
+    const t={...(base.timetable||{}),...(body.timetable||{})};const days=daysOf(t.days,DEFAULT_TIMETABLE.days);
+    const cap=Math.round(clampSetting(t.capacity??out.class_capacity,6,1,50));
+    const slotsIn=Array.isArray(t.slots)&&t.slots.length?t.slots:DEFAULT_TIMETABLE.slots;
+    out.timetable={days,capacity:cap,generate_days:Math.round(clampSetting(t.generate_days,14,1,31)),
+      slots:slotsIn.slice(0,8).map((sl,i)=>({title:cleanS(sl.title||sl.name||DEFAULT_TIMETABLE.slots[i%4].title,80),
+        time:/^\d{1,2}:\d{2}$/.test(cleanS(sl.time,5))?cleanS(sl.time,5).padStart(5,'0'):DEFAULT_TIMETABLE.slots[i%4].time,
+        capacity:Math.round(clampSetting(sl.capacity??cap,cap,1,50)),days:daysOf(sl.days,days)}))};}
+  const plansIn=Array.isArray(body.student_plans)?body.student_plans:(Array.isArray(base.student_plans)?base.student_plans:null);
+  if(plansIn)out.student_plans=(plansIn.length?plansIn:DEFAULT_STUDENT_PLANS).slice(0,6).map((pl,i)=>({
+    name:cleanS(pl.name||DEFAULT_STUDENT_PLANS[i]?.name||('Plan '+(i+1)),40),
+    classes:Math.round(clampSetting(pl.classes,DEFAULT_STUDENT_PLANS[i]?.classes||8,1,100)),
+    price:clampSetting(pl.price,DEFAULT_STUDENT_PLANS[i]?.price||0,0,1000000)}));
+  if(body.billing&&typeof body.billing==='object'||base.billing){
+    const b={...(base.billing||{}),...(body.billing||{})};
+    out.billing={plan:['starter','growth','pro'].includes(b.plan)?b.plan:'growth',
+      cycle:b.cycle==='annual'?'annual':'monthly',currency:cleanS(b.currency||'INR',3).toUpperCase(),
+      trial_days:14,status:cleanS(b.status||'trial',40)};}
+}
 function sanitizeSettings(body={},base=DEFAULT_SETTINGS){
   const out={...DEFAULT_SETTINGS,...base};
   if('demo_price' in body)out.demo_price=clampSetting(body.demo_price,0,0,100000);
@@ -214,6 +243,7 @@ function sanitizeSettings(body={},base=DEFAULT_SETTINGS){
     const days=[...new Set((Array.isArray(body[k])?body[k]:[]).map(Number).filter(n=>Number.isInteger(n)&&n>=0&&n<=6))];
     if(days.length)out[k]=days.sort((a,b)=>((a+6)%7)-((b+6)%7));}
   if('allow_data_export' in body)out.allow_data_export=body.allow_data_export!==false&&body.allow_data_export!=='false';
+  sanitizeNestedSettings(body||{},base||{},out);
   return Object.fromEntries(SETTING_KEYS.map(k=>[k,out[k]]));}
 async function getStudioSettings(studioId,isDemo=false){
   if(pool){try{const r=await pool.query('SELECT data FROM settings WHERE studio_id=$1',[studioId]);
@@ -221,6 +251,37 @@ async function getStudioSettings(studioId,isDemo=false){
   if(isDemo)return sanitizeSettings(mem.settings);
   const saved=mem.settingsByStudio[studioId]||mem.setupSettings[studioId]||{};
   return sanitizeSettings(saved,sanitizeSettings(saved));}
+async function applySettingsSideEffects(studioId,next,body){
+  if(!body||typeof body!=='object')return;
+  const studio=await getStudioById(studioId);if(!studio||studio.slug==='demo')return;
+  const setupData=(studio.setup_data&&typeof studio.setup_data==='object')?{...studio.setup_data}:{};
+  if(body.whatsapp)setupData.whatsapp={...(setupData.whatsapp||{}),...next.whatsapp};
+  if(body.timetable)setupData.timetable=next.timetable;
+  if(body.student_plans)setupData.student_plans=next.student_plans;
+  if(body.billing)setupData.billing={...(setupData.billing||{}),...next.billing};
+  if(pool){
+    await pool.query(`UPDATE studios SET wa_number=COALESCE(NULLIF($1,''),wa_number),teacher_phone=COALESCE(NULLIF($2,''),teacher_phone),
+      plan=$3,currency=$4,setup_data=$5,updated_at=now() WHERE id=$6`,
+      [next.whatsapp?.number||'',next.whatsapp?.teacher_number||'',next.billing?.plan||studio.plan,next.billing?.currency||studio.currency||'INR',JSON.stringify(setupData),studioId]);
+    if(body.timetable){
+      const d=normalizeSetup({...setupData,studio:{...(setupData.studio||{}),name:studio.name,country:studio.country||setupData.studio?.country,timezone:studio.timezone}});
+      await pool.query(`DELETE FROM classes WHERE studio_id=$1 AND source='setup'`,[studioId]);
+      for(const c of generateClasses(d,studioId))
+        await pool.query(`INSERT INTO classes(studio_id,title,starts_at,capacity,booked,status,source) VALUES($1,$2,$3,$4,0,'scheduled','setup')`,[studioId,c.title,c.starts_at,c.capacity]);
+    }
+  }else{
+    if(next.whatsapp?.number)studio.wa_number=next.whatsapp.number;
+    if(next.whatsapp?.teacher_number)studio.teacher_phone=next.whatsapp.teacher_number;
+    if(next.billing?.plan)studio.plan=next.billing.plan;
+    if(next.billing?.currency)studio.currency=next.billing.currency;
+    studio.setup_data=setupData;
+    if(body.timetable){
+      const d=normalizeSetup({...setupData,studio:{...(setupData.studio||{}),name:studio.name,country:studio.country||setupData.studio?.country,timezone:studio.timezone}});
+      mem.classes=mem.classes.filter(c=>!(+c.studio_id===+studioId&&c.source==='setup'));
+      mem.classes.push(...generateClasses(d,studioId).map((c,i)=>({id:Date.now()+i,...c})));
+    }
+  }
+}
 async function saveStudioSettings(studioId,body,isDemo=false){
   const current=await getStudioSettings(studioId,isDemo);
   const next=sanitizeSettings(body||{},current);
@@ -232,6 +293,7 @@ async function saveStudioSettings(studioId,body,isDemo=false){
   else if(isDemo){mem.settings=next}
   else{mem.settingsByStudio[studioId]=next;
     if(mem.setupSettings[studioId])mem.setupSettings[studioId]={...mem.setupSettings[studioId],...next};}
+  if(!isDemo)await applySettingsSideEffects(studioId,next,body||{});
   return next;}
 async function scopedRows(name,studioId){
   if(pool){
@@ -328,7 +390,14 @@ const num=(v,d,min,max)=>{const n=Number(v);return Number.isFinite(n)?Math.min(m
 function makeRef(){return 'CB-'+crypto.randomBytes(4).toString('hex').toUpperCase().slice(0,6)}
 function normalizeSetup(body={}){
   const studio=body.studio||{},wa=body.whatsapp||{},tt=body.timetable||{},billing=body.billing||{};
-  const country=clean(studio.country||body.country||'India',60);
+  const phoneForCountry=normPhone(wa.number||body.whatsapp_number||body.phone);
+  const tzForCountry=clean(studio.timezone||body.timezone,60);
+  const inferredCountry=tzForCountry==='Asia/Kolkata'||phoneForCountry.startsWith('+91')?'India'
+    :tzForCountry==='Europe/Paris'||phoneForCountry.startsWith('+33')?'France'
+    :tzForCountry==='Asia/Dubai'||phoneForCountry.startsWith('+971')?'UAE'
+    :tzForCountry==='Europe/London'||phoneForCountry.startsWith('+44')?'United Kingdom'
+    :tzForCountry.startsWith('America/')||phoneForCountry.startsWith('+1')?'United States':'India';
+  const country=clean(studio.country||body.country||inferredCountry,60);
   const defaults=COUNTRY_DEFAULTS[country]||COUNTRY_DEFAULTS.Other;
   const slotsIn=Array.isArray(tt.slots)?tt.slots:(Array.isArray(body.slots)?body.slots:null);
   const daysIn=Array.isArray(tt.days)?tt.days:(Array.isArray(body.days)?body.days:[1,2,3,4,5]);
@@ -365,7 +434,7 @@ function normalizeSetup(body={}){
     },
     whatsapp:{
       number:normPhone(wa.number||body.whatsapp_number||body.phone),
-      teacher_number:normPhone(wa.teacher_number||body.teacher_phone||wa.number||body.whatsapp_number||body.phone),
+      teacher_number:normPhone(wa.teacher_number||body.teacher_number||body.teacher_phone),
       display_name:clean(wa.display_name||studio.name||body.studio_name||body.name,120),
       dedicated_number:!!(wa.dedicated_number??body.dedicated_number),
       meta_ready:!!(wa.meta_ready??body.meta_ready),
@@ -374,11 +443,7 @@ function normalizeSetup(body={}){
     timetable:{days,slots,capacity:num(tt.capacity??body.capacity,6,1,50),generate_days:num(tt.generate_days,14,1,31)},
     student_plans:studentPlans,
     billing:{plan:billingPlan,plan_name:BILLING_PLANS[billingPlan]?.name||null,cycle,currency,price,cycle_price:price==null?null:(cycle==='annual'?price*10:price),trial_days:14,status:'trial'},
-    rules:{
-      demo_price:num(body.rules?.demo_price,0,0,100000),
-      cancel_cutoff_hours:num(body.rules?.cancel_cutoff_hours,1,0,72),
-      carryforward_max:num(body.rules?.carryforward_max,3,0,30)
-    },
+    rules:sanitizeSettings(body.rules||{}),
     checklist_overrides:(body.checklist&&typeof body.checklist==='object')?body.checklist:{}
   };
 }
@@ -387,7 +452,7 @@ function validateSetup(d){
   if(d.studio.name.length<2)fields['studio.name']='Studio name is required';
   if(d.studio.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.studio.email))fields['studio.email']='Enter a valid email';
   if(!validPhone(d.whatsapp.number))fields['whatsapp.number']='Enter WhatsApp number with country code';
-  if(d.whatsapp.teacher_number&&!validPhone(d.whatsapp.teacher_number))fields['whatsapp.teacher_number']='Enter a valid teacher number';
+  if(!validPhone(d.whatsapp.teacher_number))fields['whatsapp.teacher_number']='Enter teacher number with country code';
   if(!d.timetable.slots.length)fields['timetable.slots']='Add at least one class slot';
   if(!d.student_plans.length)fields['student_plans']='Add at least one student plan';
   if(!BILLING_PLANS[d.billing.plan])fields['billing.plan']='Choose Starter, Growth or Pro';
@@ -396,12 +461,12 @@ function validateSetup(d){
 function buildChecklist(d,overrides={}){
   const item=(done,label,next)=>({done:!!done,status:done?'done':'pending',label,next:done?null:next});
   const c={
-    studio_details:item(d.studio.name,'Studio details','Add studio name and location'),
+    studio_details:item(d.studio.name,'Studio created','Add studio name'),
     whatsapp_number:item(validPhone(d.whatsapp.number),'WhatsApp number added','Add your dedicated WhatsApp Business number'),
     whatsapp_connected:item(false,'Connect WhatsApp (Meta Embedded Signup)','Connect in Meta — OTP + display-name approval'),
-    timetable:item(d.timetable.slots.length,'Timetable & classes generated','Add class slots'),
-    student_plans:item(d.student_plans.length,'Student plans & pricing','Add Plan A/B/C pricing'),
-    billing_trial:item(!!BILLING_PLANS[d.billing.plan],'14-day trial & billing plan','Choose a billing plan'),
+    timetable:item(d.timetable.slots.length,'Timetable & classes generated (defaults — edit in ⚙ Settings)','Add class slots in console Settings'),
+    student_plans:item(d.student_plans.length,'Student plans & pricing (defaults — edit in ⚙ Settings)','Add Plan A/B/C pricing in console Settings'),
+    billing_trial:item(!!BILLING_PLANS[d.billing.plan],'14-day free trial started (plan in ⚙ Settings)','Choose a billing plan in console Settings'),
     test_booking:item(false,'Send a test “hi” & book','Message your studio number and book a test class'),
     go_live:item(false,'Go live & share booking number','Share on Instagram / Google / studio door')
   };
@@ -409,11 +474,8 @@ function buildChecklist(d,overrides={}){
   return c;
 }
 function setupStep(checklist){
-  if(!checklist.studio_details.done)return 1;
-  if(!checklist.whatsapp_number.done)return 2;
-  if(!checklist.timetable.done||!checklist.student_plans.done)return 3;
-  if(!checklist.billing_trial.done)return 4;
-  return 5;
+  if(!checklist.studio_details.done||!checklist.whatsapp_number.done)return 1;
+  return 2;
 }
 function zonedToUtc(dateStr,timeStr,timezone){
   try{
@@ -453,8 +515,8 @@ async function saveSetup(d,opts={}){
   const account=d.account||{};const setupData={...d};delete setupData.account;
   const checklist=buildChecklist(d,d.checklist_overrides);
   const step=setupStep(checklist);
-  const status=checklist.go_live.done?'live':(step>=5?'ready_to_connect':'in_progress');
-  const settings={...d.rules,student_plans:d.student_plans,timetable:d.timetable,whatsapp:d.whatsapp,billing:d.billing,setup_ref:d.ref};
+  const status=checklist.go_live.done?'live':(step>=2?'ready_to_connect':'in_progress');
+  const settings={...sanitizeSettings({...d.rules,whatsapp:d.whatsapp,timetable:d.timetable,student_plans:d.student_plans,billing:d.billing}),setup_ref:d.ref};
   if(!pool){
     let studio=opts.studioId?mem.studios.find(s=>+s.id===+opts.studioId)
       :(d.ref?mem.studios.find(s=>s.setup_ref===d.ref):null);
@@ -593,6 +655,8 @@ app.patch('/api/setup/:ref',optionalAuth,async(req,res)=>{
       whatsapp:{...(base.whatsapp||{}),...(req.body?.whatsapp||{})},
       timetable:{...(base.timetable||{}),...(req.body?.timetable||{})},
       billing:{...(base.billing||{}),...(req.body?.billing||{})},
+      student_plans:req.body?.student_plans||base.student_plans,
+      rules:{...(base.rules||{}),...(req.body?.rules||{})},
       checklist:{...(current.checklist||{}),...(req.body?.checklist||{})}};
     const d=normalizeSetup(merged);d.ref=current.ref;d.account={name:'',email:'',password:''};
     const fields=validateSetup(d);if(Object.keys(fields).length)return res.status(400).json({ok:false,error:'Please fix the highlighted fields',fields});
