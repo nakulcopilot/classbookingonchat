@@ -34,6 +34,10 @@ h1 em{font-style:normal;color:#fcd34d}
 .trust b{color:#fff;font-size:17px;display:block}
 .hero-media{position:relative}
 .hero-img{border-radius:28px;box-shadow:var(--shadow);aspect-ratio:4/3.4;object-fit:cover;width:100%}
+.hero-video{border-radius:28px;box-shadow:var(--shadow);aspect-ratio:16/9;object-fit:cover;width:100%;display:block;background:#0b2421}
+.hero-sound{position:absolute;right:14px;bottom:14px;z-index:3;border:1px solid rgba(255,255,255,.45);background:rgba(11,36,33,.82);color:#fff;border-radius:999px;padding:9px 14px;font-weight:800;font-size:13px;cursor:pointer;backdrop-filter:blur(6px)}
+.hero-sound:hover{background:rgba(11,36,33,.95)}
+.hero-sound:focus-visible{outline:3px solid #fcd34d;outline-offset:2px}
 .float-card{position:absolute;background:#fff;color:var(--ink);border-radius:16px;box-shadow:var(--shadow);padding:13px 16px;font-size:13px}
 .float-card b{display:block;font-size:14px}
 .fc1{left:-18px;bottom:34px}.fc2{right:-10px;top:22px}
@@ -169,8 +173,8 @@ details summary::-webkit-details-marker{display:none}details summary:after{conte
 footer{background:#0b2421;color:#b9d8d2;padding:52px 0 34px}
 .foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 footer a{color:#fff;text-decoration:none;font-weight:700}
-@media(max-width:960px){.hero-grid,.demo-grid,.lead-grid{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}.g3,.steps{grid-template-columns:1fr 1fr}.gallery{grid-template-columns:1fr 1fr}.fc1{left:10px}.fc2{right:10px}nav.links a:not(.btn){display:none}}
-@media(max-width:600px){section{padding:52px 0}.g4,.g3,.steps,.gallery,.form-row{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.price-card.pop{transform:none}.screen{height:520px}.hero-grid{padding:48px 0 60px}}
+@media(max-width:960px){.hero-grid{gap:30px}.hero-grid,.demo-grid,.lead-grid{grid-template-columns:1fr}.g4{grid-template-columns:1fr 1fr}.g3,.steps{grid-template-columns:1fr 1fr}.gallery{grid-template-columns:1fr 1fr}.fc1{left:10px}.fc2{right:10px}nav.links a:not(.btn){display:none}}
+@media(max-width:600px){section{padding:52px 0}.g4,.g3,.steps,.gallery,.form-row{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}.price-card.pop{transform:none}.screen{height:520px}.hero-grid{padding:36px 0 48px}h1{font-size:38px;margin:14px 0 12px}.lead{font-size:16.5px;margin-bottom:22px}.trust{margin-top:20px;gap:14px}.fc1{display:none}.fc2{top:12px}}
 
 /* ---------- Active setup wizard ---------- */
 .wizard{background:#fff;color:var(--ink);border-radius:26px;box-shadow:0 24px 60px rgba(0,0,0,.28);padding:30px;margin-top:36px;text-align:left}
@@ -220,9 +224,9 @@ footer a{color:#fff;text-decoration:none;font-weight:700}
 .auth-tabs button.on{background:var(--teal);color:#fff}
 .auth-err{display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:14px;padding:12px 14px;margin:14px 0;font-weight:700;font-size:14px}
 .auth-err.show{display:block}
-body.app-mode header,body.app-mode .hero,body.app-mode #features,body.app-mode #video,body.app-mode #demo,
+body.app-mode header,body.app-mode .hero,body.app-mode #features,body.app-mode #demo,
 body.app-mode #pricing,body.app-mode #setup,body.app-mode #trial,body.app-mode footer{display:none}
-body.auth-mode .hero,body.auth-mode #features,body.auth-mode #video,body.auth-mode #demo,
+body.auth-mode .hero,body.auth-mode #features,body.auth-mode #demo,
 body.auth-mode #pricing,body.auth-mode #setup,body.auth-mode #trial,body.auth-mode #console{display:none}
 .app-bar{display:none;background:#0b3b36;color:#fff;padding:14px 0}
 body.app-mode .app-bar{display:block}
@@ -277,7 +281,11 @@ body.app-mode .app-bar{display:block}
 <div class="trust"><span><b>2 min</b>student booking</span><span><b>0</b>spreadsheets</span><span><b>24×7</b>auto reminders</span><span><b>Your number</b>your data</span></div>
 </div>
 <div class="hero-media">
-<img class="hero-img" src="/images/hero-reformer.jpg" alt="Pilates reformer class in a bright studio">
+<video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="metadata" poster="/video/poster.jpg" aria-label="67-second demo: WhatsApp class booking, setup, reminders and studio console">
+<source src="/video/demo.mp4" type="video/mp4">
+<track kind="captions" src="/video/demo.vtt" srclang="en" label="English" default>
+</video>
+<button class="hero-sound" id="heroSound" type="button" aria-pressed="false">🔇 Tap for sound</button>
 <div class="float-card fc2"><span class="dot"></span><b style="display:inline">New booking</b><br>Priya · Mat Pilates, tomorrow 5 PM</div>
 <div class="float-card fc1"><b>Credits left: 7 of 8</b>Plan A · renews 25 Jan</div>
 </div>
@@ -297,16 +305,6 @@ body.app-mode .app-bar{display:block}
 <figure><img src="/images/mat-class.jpg" alt="Pilates instructor guiding a student"><figcaption>Small groups, max seats enforced</figcaption></figure>
 <figure><img src="/images/reformer-close.jpg" alt="Close-up of reformer Pilates exercise"><figcaption>Private & demo sessions</figcaption></figure>
 </div>
-</div></section>
-
-<section id="video"><div class="wrap">
-<span class="kicker">Watch · 67 seconds</span><h2>See how it works.</h2>
-<p class="sub">From WhatsApp chaos to automatic bookings, reminders and credits — and setup in minutes.</p>
-<video controls playsinline preload="metadata" poster="/video/poster.jpg" style="width:100%;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.25)">
-<source src="/video/demo.mp4" type="video/mp4">
-<track kind="captions" src="/video/demo.vtt" srclang="en" label="English" default>
-</video>
-<p class="sub"><a href="#setup">Start your free 14-day trial →</a></p>
 </div></section>
 
 <section class="demo-band" id="demo"><div class="wrap">
@@ -975,6 +973,34 @@ async function boot(){
   }
   api('/api/health').then(h=>{$('dbPill').textContent=h.db==='postgres'?'● Postgres live':'● Demo mode';$('dbPill').className='pill '+(h.db==='postgres'?'green':'amber')}).catch(()=>{$('dbPill').textContent='● Offline';$('dbPill').className='pill gray'});
 }
+(function initHeroVideo(){
+  const v=document.getElementById('heroVideo'),btn=document.getElementById('heroSound');
+  if(!v||!btn)return;
+  const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const saveData=!!(navigator.connection&&navigator.connection.saveData);
+  const canAutoplay=!reduced&&!saveData&&!APP_MODE&&!AUTH_MODE;
+  let userPaused=false,autoPaused=false;
+  function label(){btn.textContent=v.muted?'🔇 Tap for sound':'🔊 Sound on';btn.setAttribute('aria-pressed',String(!v.muted))}
+  if(v.textTracks&&v.textTracks[0])v.textTracks[0].mode='showing';
+  if(!canAutoplay){v.removeAttribute('autoplay');v.preload='none';v.pause();btn.textContent='▶ Play with sound'}
+  else{v.muted=true;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}
+  btn.addEventListener('click',()=>{
+    if(v.paused){userPaused=false;v.muted=false;const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}
+    else{v.muted=!v.muted}
+    label();
+  });
+  v.addEventListener('pause',()=>{if(autoPaused){autoPaused=false;return}if(canAutoplay&&!v.ended)userPaused=true});
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(entries=>{
+      entries.forEach(e=>{
+        if(!e.isIntersecting){if(!v.paused){autoPaused=true;v.pause()}}
+        else if(canAutoplay&&!userPaused&&v.paused){const pr=v.play();if(pr&&pr.catch)pr.catch(()=>{})}
+      });
+    },{threshold:.25}).observe(v);
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&!v.paused){autoPaused=true;v.pause()}});
+  if(canAutoplay)label();
+})();
 boot();
 </script>
 </body></html>
