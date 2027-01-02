@@ -70,7 +70,10 @@ ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS amount NUMERIC;
 ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS grace_ends TIMESTAMPTZ;
 ALTER TABLE subscriptions ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
 CREATE TABLE IF NOT EXISTS billing_events(id SERIAL PRIMARY KEY,provider TEXT,event_id TEXT UNIQUE,event_type TEXT,studio_id INT,provider_ref TEXT,status TEXT,payload JSONB,created_at TIMESTAMPTZ DEFAULT now());
-CREATE TABLE IF NOT EXISTS meta_connections(studio_id INT PRIMARY KEY,waba_id TEXT,phone_number_id TEXT,display_name TEXT,status TEXT DEFAULT 'pending',updated_at TIMESTAMPTZ DEFAULT now());`);
+CREATE TABLE IF NOT EXISTS meta_connections(studio_id INT PRIMARY KEY,waba_id TEXT,phone_number_id TEXT,display_name TEXT,status TEXT DEFAULT 'pending',updated_at TIMESTAMPTZ DEFAULT now());
+ALTER TABLE meta_connections ADD COLUMN IF NOT EXISTS business_id TEXT;
+ALTER TABLE meta_connections ADD COLUMN IF NOT EXISTS access_token_encrypted TEXT;
+ALTER TABLE meta_connections ADD COLUMN IF NOT EXISTS connected_at TIMESTAMPTZ;`);
 console.log('Postgres migrated + demo seeded');}
 
 // ---------- Auth: email + scrypt password, httpOnly session cookie ----------
@@ -783,7 +786,8 @@ const razorpayConfig=()=>{const key=process.env.RAZORPAY_KEY_ID||'',secret=proce
 const metaConfig=()=>({appId:process.env.META_APP_ID||'',configId:process.env.META_EMBEDDED_SIGNUP_CONFIG_ID||'',
   hasSecret:!!process.env.META_APP_SECRET,verifyTokenSet:!!process.env.WA_VERIFY_TOKEN,
   techProviderStatus:process.env.META_TECH_PROVIDER_STATUS||'pending_approval',
-  ready:!!(process.env.META_APP_ID&&process.env.META_EMBEDDED_SIGNUP_CONFIG_ID&&process.env.META_APP_SECRET)});
+  graphVersion:process.env.META_GRAPH_VERSION||'v23.0',encryptionKeySet:!!process.env.META_TOKEN_ENCRYPTION_KEY,
+  ready:!!(process.env.META_APP_ID&&process.env.META_EMBEDDED_SIGNUP_CONFIG_ID&&process.env.META_APP_SECRET&&process.env.META_TOKEN_ENCRYPTION_KEY&&process.env.WA_VERIFY_TOKEN)});
 const GRACE_DAYS=5;
 async function getSubscription(studioId){
   if(pool){const r=await pool.query('SELECT * FROM subscriptions WHERE studio_id=$1 ORDER BY id DESC LIMIT 1',[studioId]);return r.rows[0]||null}
@@ -934,19 +938,52 @@ app.post('/api/meta/embedded-signup/session',requireAuth,(req,res)=>{const m=met
     error:'Meta Embedded Signup is awaiting Tech Provider approval — use the guided checklist for now',checklist:META_CHECKLIST});
   res.json({ok:true,ready:true,app_id:m.appId,config_id:m.configId,studio_id:req.auth.studio.id,
     extras:{sessionInfoVersion:3},note:'Launch FB.login with this config_id; return code + waba_id + phone_number_id to /complete.'})});
+// AES-256-GCM at rest for client business tokens; key only from server env, never returned.
+function encryptMetaToken(token){
+  const key=Buffer.from(process.env.META_TOKEN_ENCRYPTION_KEY||'','base64');
+  if(key.length!==32)throw new Error('META_TOKEN_ENCRYPTION_KEY must be base64 32 bytes');
+  const iv=crypto.randomBytes(12),cipher=crypto.createCipheriv('aes-256-gcm',key,iv);
+  const enc=Buffer.concat([cipher.update(String(token),'utf8'),cipher.final()]);
+  return ['v1',iv.toString('base64'),cipher.getAuthTag().toString('base64'),enc.toString('base64')].join('.');}
+async function graphCall(m,path,opts={}){
+  const r=await fetch(`https://graph.facebook.com/${m.graphVersion}${path}`,opts);
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.error?.message||('Meta Graph '+r.status));
+  return data;}
 app.post('/api/meta/embedded-signup/complete',requireAuth,async(req,res)=>{
-  const m=metaConfig();const {code,waba_id,phone_number_id,display_name}=req.body||{};
+  const m=metaConfig();const {code,waba_id,phone_number_id,display_name,business_id}=req.body||{};
   if(!code||!/^\d+$/.test(String(waba_id||''))||!/^\d+$/.test(String(phone_number_id||'')))
     return res.status(400).json({ok:false,error:'code, waba_id and phone_number_id are required'});
-  // Token exchange + webhook subscription happen server-side once Meta approves us.
-  // Until then record as pending — never claim the number is connected.
-  const status=m.ready?'token_exchange_pending':'pending_tech_provider_approval';
-  if(pool)await pool.query(`INSERT INTO meta_connections(studio_id,waba_id,phone_number_id,display_name,status,updated_at)
-    VALUES($1,$2,$3,$4,$5,now()) ON CONFLICT(studio_id) DO UPDATE SET waba_id=EXCLUDED.waba_id,phone_number_id=EXCLUDED.phone_number_id,display_name=EXCLUDED.display_name,status=EXCLUDED.status,updated_at=now()`,
-    [req.auth.studio.id,String(waba_id),String(phone_number_id),String(display_name||'').slice(0,120),status]);
-  else mem.metaConnections.push({studio_id:req.auth.studio.id,waba_id:String(waba_id),phone_number_id:String(phone_number_id),status});
-  res.status(202).json({ok:true,connected:false,status,
-    next_steps:['Exchange code for a system-user token (server-side)','Subscribe our webhook to the WABA','Register the phone number','Submit templates','Send a test hi + booking']})});
+  if(!m.ready){ // never claim connected before Tech Provider approval + server config
+    const status='pending_tech_provider_approval';
+    if(pool)await pool.query(`INSERT INTO meta_connections(studio_id,waba_id,phone_number_id,display_name,business_id,status,updated_at)
+      VALUES($1,$2,$3,$4,$5,$6,now()) ON CONFLICT(studio_id) DO UPDATE SET waba_id=EXCLUDED.waba_id,phone_number_id=EXCLUDED.phone_number_id,display_name=EXCLUDED.display_name,business_id=EXCLUDED.business_id,status=EXCLUDED.status,updated_at=now()`,
+      [req.auth.studio.id,String(waba_id),String(phone_number_id),String(display_name||'').slice(0,120),String(business_id||''),status]);
+    else mem.metaConnections.push({studio_id:req.auth.studio.id,waba_id:String(waba_id),phone_number_id:String(phone_number_id),status});
+    return res.status(202).json({ok:true,connected:false,status,
+      next_steps:['Meta Tech Provider approval','Exchange code for a business token (server-side)','Subscribe our webhook to the WABA','Register the phone number','Submit templates','Send a test hi + booking']});}
+  try{
+    // Code is short-lived (~30s): exchange immediately, secret stays server-side.
+    const qs=new URLSearchParams({client_id:m.appId,client_secret:process.env.META_APP_SECRET,code:String(code)});
+    const tok=await graphCall(m,'/oauth/access_token?'+qs);
+    if(!tok.access_token)throw new Error('Meta did not return an access token');
+    const auth={Authorization:'Bearer '+tok.access_token,'Content-Type':'application/json'};
+    await graphCall(m,`/${waba_id}/subscribed_apps`,{method:'POST',headers:auth});
+    // Register for Cloud API unless coexistence already registered it; PIN from env, never client-supplied.
+    let registerNote='registered';
+    try{await graphCall(m,`/${phone_number_id}/register`,{method:'POST',headers:auth,
+      body:JSON.stringify({messaging_product:'whatsapp',pin:process.env.WA_REGISTER_PIN||'000000'})});}
+    catch(e){registerNote='register: '+e.message}
+    const encrypted=encryptMetaToken(tok.access_token);
+    if(pool){await pool.query(`INSERT INTO meta_connections(studio_id,waba_id,phone_number_id,display_name,business_id,access_token_encrypted,status,connected_at,updated_at)
+      VALUES($1,$2,$3,$4,$5,$6,'connected',now(),now()) ON CONFLICT(studio_id) DO UPDATE SET waba_id=EXCLUDED.waba_id,phone_number_id=EXCLUDED.phone_number_id,display_name=EXCLUDED.display_name,business_id=EXCLUDED.business_id,access_token_encrypted=EXCLUDED.access_token_encrypted,status='connected',connected_at=now(),updated_at=now()`,
+      [req.auth.studio.id,String(waba_id),String(phone_number_id),String(display_name||'').slice(0,120),String(business_id||''),encrypted]);
+      await pool.query('UPDATE studios SET wa_phone_id=$1,updated_at=now() WHERE id=$2',[String(phone_number_id),req.auth.studio.id]);}
+    else mem.metaConnections.push({studio_id:req.auth.studio.id,waba_id:String(waba_id),phone_number_id:String(phone_number_id),status:'connected'});
+    res.json({ok:true,connected:true,status:'connected',register_note:registerNote,
+      next_steps:['Submit reminder/booking/teacher-alert templates','Send a test hi + booking','Share QR poster with students']});
+  }catch(e){console.error('meta complete',e.message);
+    res.status(502).json({ok:false,connected:false,error:'Meta connection could not be completed: '+e.message});}});
 
 // AI support assistant: instant FAQ answers, honest handoff to email. No invented claims.
 const SUPPORT_FAQS=[
@@ -1008,6 +1045,10 @@ app.get('/api/status',async(req,res)=>{
 // WhatsApp webhook: verify + subscription gate (paused studios cannot take bookings)
 app.get('/webhook/whatsapp',(req,res)=>{if(req.query['hub.verify_token']===(process.env.WA_VERIFY_TOKEN||'classbooking-verify'))return res.send(req.query['hub.challenge']);res.sendStatus(403)});
 app.post('/webhook/whatsapp',async(req,res)=>{
+  if(process.env.META_APP_SECRET){const sig=String(req.headers['x-hub-signature-256']||'');
+    const expected='sha256='+crypto.createHmac('sha256',process.env.META_APP_SECRET).update(req.rawBody||Buffer.alloc(0)).digest('hex');
+    if(sig.length!==expected.length||!crypto.timingSafeEqual(Buffer.from(sig),Buffer.from(expected)))
+      return res.sendStatus(403);}
   const phoneId=req.body?.entry?.[0]?.changes?.[0]?.value?.metadata?.phone_number_id;
   let studio=null;
   if(pool&&phoneId){const r=await pool.query('SELECT * FROM studios WHERE wa_phone_id=$1 LIMIT 1',[String(phoneId)]);studio=r.rows[0]||null}
@@ -1018,6 +1059,7 @@ app.post('/webhook/whatsapp',async(req,res)=>{
   res.json({ok:true,reply:'Hi! Tap Book a class to see classes, or Classes left for your balance.'})});
 app.use('/api',(req,res)=>res.status(404).json({ok:false,error:'Not found'}));
 app.use(express.static(path.join(__dirname,'public')));
+for(const p of ['privacy','terms','data-deletion'])app.get('/'+p,(req,res)=>res.sendFile(path.join(__dirname,'public',p+'.html')));
 app.get(['/login','/signup','/app','/app/*'],(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 const port=process.env.PORT||3000;
