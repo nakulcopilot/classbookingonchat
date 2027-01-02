@@ -1,0 +1,47 @@
+// Password reset + email verification E2E (in-memory; token read from mem outbox, never via API)
+process.env.PORT='0';delete process.env.DATABASE_URL;delete process.env.RESEND_API_KEY;delete process.env.EMAIL_WEBHOOK_URL;
+const assert=require('assert');const {app,mem}=require('../server.js');
+let passed=0;const ok=(n,c)=>{assert(c,n);passed++;console.log('PASS',n)};
+async function main(){const srv=app.listen(0);const base=`http://127.0.0.1:${srv.address().port}`;
+ const req=async(m,u,b,cookie)=>{const r=await fetch(base+u,{method:m,headers:{'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:b?JSON.stringify(b):undefined});
+  let d;try{d=await r.json()}catch{d=null}return{status:r.status,data:d,cookie:(r.headers.get('set-cookie')||'').split(';')[0]}};
+ try{
+  let r=await req('POST','/api/auth/signup',{name:'Reset Owner',email:'reset@test.com',password:'old-pass-123',studio_name:'Reset Studio'});
+  ok('signup unverified',r.status===201&&r.data.user.email_verified===false);
+  const cookie=r.cookie;
+  await new Promise(x=>setTimeout(x,50));
+  const verifyMail=mem.emailOutbox.find(m=>m.to==='reset@test.com'&&/Verify/.test(m.subject));
+  ok('verification email queued (no provider)',!!verifyMail);
+  const vtok=verifyMail.text.match(/verify_token=([A-Za-z0-9_-]+)/)[1];
+  r=await req('POST','/api/auth/email-verification/confirm',{token:vtok});
+  ok('email verified',r.status===200&&r.data.email_verified===true);
+  r=await req('POST','/api/auth/email-verification/confirm',{token:vtok});
+  ok('verify token single-use',r.status===400);
+  r=await req('GET','/api/auth/me',null,cookie);
+  ok('me shows verified',r.data.user.email_verified===true);
+  const before=mem.emailOutbox.length;
+  r=await req('POST','/api/auth/password-reset/request',{email:'nobody@test.com'});
+  ok('reset unknown email same response, no mail',r.status===200&&mem.emailOutbox.length===before&&!JSON.stringify(r.data).includes('token='));
+  r=await req('POST','/api/auth/password-reset/request',{email:'reset@test.com'});
+  ok('reset request ok, token not in response',r.status===200&&!JSON.stringify(r.data).includes('reset_token='));
+  const mail=[...mem.emailOutbox].reverse().find(m=>/Reset/.test(m.subject));
+  const tok=mail.text.match(/reset_token=([A-Za-z0-9_-]+)/)[1];
+  r=await req('POST','/api/auth/password-reset/confirm',{token:tok,password:'short'});
+  ok('reset short password 400, token not consumed',r.status===400);
+  r=await req('POST','/api/auth/password-reset/confirm',{token:tok,password:'new-pass-456'});
+  ok('password reset confirm',r.status===200);
+  r=await req('GET','/api/auth/me',null,cookie);
+  ok('old sessions revoked after reset',r.status===401);
+  r=await req('POST','/api/auth/login',{email:'reset@test.com',password:'old-pass-123'});
+  ok('old password rejected',r.status===401);
+  r=await req('POST','/api/auth/login',{email:'reset@test.com',password:'new-pass-456'});
+  ok('new password works',r.status===200);
+  r=await req('POST','/api/auth/password-reset/confirm',{token:tok,password:'another-789'});
+  ok('reset token single-use',r.status===400);
+  const home=await (await fetch(base+'/login')).text();
+  ok('UI forgot/reset forms',home.includes('Forgot password?')&&home.includes('resetRequestForm')&&home.includes('resetConfirmForm'));
+  r=await req('GET','/api/status');
+  ok('status honest email pending_config',r.data.components.some(c=>c.id==='auth_email'&&c.status==='pending_config'));
+  console.log(`\nALL ${passed} AUTH-TOKEN CHECKS PASSED`);
+ }finally{srv.close()}}
+main().catch(e=>{console.error('FAIL',e);process.exit(1)});
