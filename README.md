@@ -47,3 +47,7 @@ One Standard package only: **1 teacher, up to 50 students**. India ₹499/month,
 - Meta Embedded Signup prep: `GET /api/meta/status`, `POST /api/meta/embedded-signup/session|complete` (login). Launch needs `META_APP_ID`, `META_EMBEDDED_SIGNUP_CONFIG_ID`, `META_APP_SECRET` + Tech Provider approval; until then session returns 503 with checklist and complete records `pending`, never "connected".
 - AI support: `GET /api/support/faqs`, `POST /api/support/ask` + `/#support` UI; unknown questions hand off to support@classbookingonchat.com.
 - Trust/status: `GET /api/status` + `/#trust` — live vs test vs pending-approval labelled honestly.
+
+## Password reset & email verification (2 Jan 2027)
+- `POST /api/auth/password-reset/request|confirm` (1h single-use hashed token, no enumeration, sessions revoked on reset), `POST /api/auth/email-verification/request|confirm` (48h). UI: Forgot password on `/login`, `?reset_token=` / `?verify_token=` links handled.
+- Delivery needs ONE server env: `RESEND_API_KEY` (preferred) or `EMAIL_WEBHOOK_URL` (+secret). Without it, tokens are created but **not delivered** — `/api/status` shows `auth_email: pending_config`. Titan mailbox alone cannot send app mail without SMTP credentials/API.

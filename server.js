@@ -19,7 +19,7 @@ classes:[{id:1,studio_id:1,title:'Mat Pilates',starts_at:new Date(Date.now()+864
 bookings:[{id:1,studio_id:1,student:'Priya Sharma',class_title:'Mat Pilates',status:'booked'}],
 payments:[{id:1,studio_id:1,student:'Priya Sharma',amount:3000,status:'paid',method:'UPI'}],
 messages:[{id:1,studio_id:1,direction:'in',body:'book tomorrow 5pm',created_at:new Date().toISOString()}],
-users:[],sessions:new Map(),subscriptions:[],billingEvents:[],metaConnections:[],settingsByStudio:{},settings:{demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true},setupSettings:{},leads:[]};
+users:[],sessions:new Map(),authTokens:[],emailOutbox:[],subscriptions:[],billingEvents:[],metaConnections:[],settingsByStudio:{},settings:{demo_price:0,demo_prevent_duplicates:true,cancel_cutoff_hours:1,carryforward_max:3,student_reminder_evening_time:'19:00',student_reminder_hours_before:2,teacher_alert_hours_before:1,class_capacity:6,plan_ab_days:[1,3,5],plan_c_days:[1,2,3,4,5],allow_data_export:true},setupSettings:{},leads:[]};
 let pool=null;
 if(process.env.DATABASE_URL&&Pool) pool=new Pool({connectionString:process.env.DATABASE_URL});
 async function migrate(){if(!pool)return console.log('In-memory fallback (no DATABASE_URL)');
@@ -73,7 +73,10 @@ CREATE TABLE IF NOT EXISTS billing_events(id SERIAL PRIMARY KEY,provider TEXT,ev
 CREATE TABLE IF NOT EXISTS meta_connections(studio_id INT PRIMARY KEY,waba_id TEXT,phone_number_id TEXT,display_name TEXT,status TEXT DEFAULT 'pending',updated_at TIMESTAMPTZ DEFAULT now());
 ALTER TABLE meta_connections ADD COLUMN IF NOT EXISTS business_id TEXT;
 ALTER TABLE meta_connections ADD COLUMN IF NOT EXISTS access_token_encrypted TEXT;
-ALTER TABLE meta_connections ADD COLUMN IF NOT EXISTS connected_at TIMESTAMPTZ;`);
+ALTER TABLE meta_connections ADD COLUMN IF NOT EXISTS connected_at TIMESTAMPTZ;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
+CREATE TABLE IF NOT EXISTS auth_tokens(token_hash TEXT PRIMARY KEY,user_id INT REFERENCES users(id) ON DELETE CASCADE,purpose TEXT NOT NULL,expires_at TIMESTAMPTZ NOT NULL,used_at TIMESTAMPTZ,created_at TIMESTAMPTZ DEFAULT now());
+CREATE INDEX IF NOT EXISTS idx_auth_tokens_user ON auth_tokens(user_id,purpose);`);
 console.log('Postgres migrated + demo seeded');}
 
 // ---------- Auth: email + scrypt password, httpOnly session cookie ----------
@@ -118,7 +121,7 @@ async function destroySession(req,res){
     if(pool){try{await pool.query('DELETE FROM sessions WHERE token_hash=$1',[h])}catch{}}
     else mem.sessions.delete(h);}
   clearSessionCookie(req,res);}
-function publicUser(u){return u?{id:u.id,name:u.name,email:u.email,role:u.role||'owner',studio_id:u.studio_id}:null}
+function publicUser(u){return u?{id:u.id,name:u.name,email:u.email,role:u.role||'owner',studio_id:u.studio_id,email_verified:!!u.email_verified_at}:null}
 async function findUserByEmail(email){
   email=cleanEmail(email);
   if(pool){const r=await pool.query('SELECT * FROM users WHERE lower(email)=$1 LIMIT 1',[email]);return r.rows[0]||null}
@@ -182,6 +185,53 @@ async function createUserRecord({studio_id,name,email,password_hash}){
   const user={id:Math.max(0,...mem.users.map(x=>+x.id||0))+1,studio_id,name,email,password_hash,role:'owner',created_at:new Date().toISOString()};
   mem.users.push(user);return user;}
 
+
+// ---------- Email + one-time auth tokens (password reset / email verification) ----------
+// Delivery: Resend if RESEND_API_KEY set, else generic EMAIL_WEBHOOK_URL POST,
+// else recorded in-memory only and reported honestly as not delivered.
+const emailConfig=()=>({provider:process.env.RESEND_API_KEY?'resend':(process.env.EMAIL_WEBHOOK_URL?'webhook':'none'),
+  from:process.env.EMAIL_FROM||'ClassBookingOnChat <support@classbookingonchat.com>',
+  baseUrl:(process.env.PUBLIC_BASE_URL||'https://classbookingonchat.com').replace(/\/$/,'')});
+async function sendEmail({to,subject,text}){
+  const cfg=emailConfig();
+  try{
+    if(cfg.provider==='resend'){
+      const r=await fetch('https://api.resend.com/emails',{method:'POST',
+        headers:{Authorization:'Bearer '+process.env.RESEND_API_KEY,'Content-Type':'application/json'},
+        body:JSON.stringify({from:cfg.from,to:[to],subject,text})});
+      if(!r.ok)throw new Error('Resend '+r.status);return{delivered:true,provider:'resend'};}
+    if(cfg.provider==='webhook'){
+      const r=await fetch(process.env.EMAIL_WEBHOOK_URL,{method:'POST',headers:{'Content-Type':'application/json',
+        ...(process.env.EMAIL_WEBHOOK_SECRET?{Authorization:'Bearer '+process.env.EMAIL_WEBHOOK_SECRET}:{})},
+        body:JSON.stringify({from:cfg.from,to,subject,text})});
+      if(!r.ok)throw new Error('Email webhook '+r.status);return{delivered:true,provider:'webhook'};}
+  }catch(e){console.error('sendEmail',e.message);return{delivered:false,provider:cfg.provider,error:e.message}}
+  mem.emailOutbox.push({to,subject,text,at:new Date().toISOString()});
+  return{delivered:false,provider:'none',note:'No email provider configured (set RESEND_API_KEY or EMAIL_WEBHOOK_URL)'};}
+async function issueAuthToken(user,purpose){
+  const token=crypto.randomBytes(32).toString('base64url');const h=tokenHash(token);
+  const hours=purpose==='password_reset'?1:48;const expires=new Date(Date.now()+hours*36e5);
+  if(pool){await pool.query('UPDATE auth_tokens SET used_at=now() WHERE user_id=$1 AND purpose=$2 AND used_at IS NULL',[user.id,purpose]);
+    await pool.query('INSERT INTO auth_tokens(token_hash,user_id,purpose,expires_at) VALUES($1,$2,$3,$4)',[h,user.id,purpose,expires]);}
+  else{mem.authTokens.forEach(t=>{if(t.user_id===user.id&&t.purpose===purpose&&!t.used_at)t.used_at=new Date().toISOString()});
+    mem.authTokens.push({token_hash:h,user_id:user.id,purpose,expires_at:expires.toISOString(),used_at:null});}
+  const path=purpose==='password_reset'?'/login?reset_token=':'/login?verify_token=';
+  const link=emailConfig().baseUrl+path+encodeURIComponent(token);
+  const subject=purpose==='password_reset'?'Reset your ClassBookingOnChat password':'Verify your ClassBookingOnChat email';
+  const text=(purpose==='password_reset'
+    ?`Hi ${user.name||'there'},\n\nReset your password (link valid 1 hour, single use):\n${link}\n\nIf you did not ask for this, ignore this email. Never share passwords or OTPs.`
+    :`Hi ${user.name||'there'},\n\nVerify your email for ClassBookingOnChat (link valid 48 hours):\n${link}\n\nIf you did not create this account, ignore this email.`);
+  const sent=await sendEmail({to:user.email,subject,text});
+  // Token/link never returned by API; tests read mem.emailOutbox in-memory only.
+  return sent;}
+async function consumeAuthToken(token,purpose){
+  if(!token||String(token).length<20)return null;const h=tokenHash(token);
+  if(pool){const r=await pool.query(`UPDATE auth_tokens SET used_at=now() WHERE token_hash=$1 AND purpose=$2
+    AND used_at IS NULL AND expires_at>now() RETURNING user_id`,[h,purpose]);
+    return r.rows[0]?findUserById(r.rows[0].user_id):null;}
+  const t=mem.authTokens.find(x=>x.token_hash===h&&x.purpose===purpose&&!x.used_at&&new Date(x.expires_at)>new Date());
+  if(!t)return null;t.used_at=new Date().toISOString();return findUserById(t.user_id);}
+
 app.get('/api/health',(req,res)=>res.json({ok:true,db:pool?'postgres':'memory',time:new Date().toISOString()}));
 app.post('/api/auth/signup',authRateLimit,async(req,res)=>{
   try{
@@ -198,7 +248,7 @@ app.post('/api/auth/signup',authRateLimit,async(req,res)=>{
     let user;
     try{user=await createUserRecord({studio_id:studio.id,name,email,password_hash:await hashPassword(password)});}
     catch(e){if(e.code==='23505')return res.status(409).json({ok:false,error:'An account with this email already exists — please log in'});throw e}
-    await createSession(req,res,user.id);
+    await createSession(req,res,user.id);issueAuthToken(user,'email_verify').catch(()=>{});
     res.status(201).json({ok:true,user:publicUser(user),studio,app_url:'/app',setup_url:'/#setup'});
   }catch(e){console.error('signup',e);res.status(500).json({ok:false,error:'Could not create account — please retry'})}
 });
@@ -219,6 +269,38 @@ app.post('/api/auth/logout',async(req,res)=>{await destroySession(req,res);res.j
 app.get('/api/auth/me',optionalAuth,(req,res)=>{
   if(!req.auth)return res.status(401).json({ok:false,error:'Not logged in'});
   res.json({ok:true,user:publicUser(req.auth.user),studio:req.auth.studio});});
+app.post('/api/auth/password-reset/request',authRateLimit,async(req,res)=>{
+  const email=cleanEmail(req.body?.email);
+  // Always same response: no account enumeration.
+  try{if(validEmail(email)){const user=await findUserByEmail(email);
+    if(user)await issueAuthToken(user,'password_reset');}}catch(e){console.error('reset request',e)}
+  res.json({ok:true,message:'If an account exists for that email, a reset link is on its way (valid 1 hour).',
+    email_delivery:emailConfig().provider==='none'?'not_configured':'configured'});});
+app.post('/api/auth/password-reset/confirm',authRateLimit,async(req,res)=>{
+  try{const password=String(req.body?.password||'');
+    if(password.length<8||password.length>200)return res.status(400).json({ok:false,error:'Password must be at least 8 characters'});
+    const user=await consumeAuthToken(req.body?.token,'password_reset');
+    if(!user)return res.status(400).json({ok:false,error:'Reset link is invalid, expired or already used — request a new one'});
+    const hash=await hashPassword(password);
+    if(pool){await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2',[hash,user.id]);
+      await pool.query('DELETE FROM sessions WHERE user_id=$1',[user.id]);}
+    else{user.password_hash=hash;for(const[k,v]of mem.sessions)if(v.user_id===user.id)mem.sessions.delete(k);}
+    clearSessionCookie(req,res);
+    res.json({ok:true,message:'Password updated. Please log in with your new password.',login_url:'/login'});
+  }catch(e){console.error('reset confirm',e);res.status(500).json({ok:false,error:'Could not reset password — please retry'})}});
+app.post('/api/auth/email-verification/request',requireAuth,async(req,res)=>{
+  if(req.auth.user.email_verified_at)return res.json({ok:true,already_verified:true});
+  const sent=await issueAuthToken(req.auth.user,'email_verify');
+  res.json({ok:true,delivered:sent.delivered,provider:sent.provider,
+    message:sent.delivered?'Verification email sent (valid 48 hours).':'Email provider not configured yet — contact support@classbookingonchat.com.'});});
+app.post('/api/auth/email-verification/confirm',authRateLimit,async(req,res)=>{
+  try{const user=await consumeAuthToken(req.body?.token,'email_verify');
+    if(!user)return res.status(400).json({ok:false,error:'Verification link is invalid, expired or already used'});
+    if(pool)await pool.query('UPDATE users SET email_verified_at=now() WHERE id=$1',[user.id]);
+    else user.email_verified_at=new Date().toISOString();
+    res.json({ok:true,email_verified:true,message:'Email verified. Please log in.'});
+  }catch(e){console.error('verify confirm',e);res.status(500).json({ok:false,error:'Could not verify email — please retry'})}});
+
 
 // ---------- Studio-scoped data APIs (private) + labelled public demo APIs ----------
 const SETTING_KEYS=['demo_price','demo_prevent_duplicates','cancel_cutoff_hours','carryforward_max','student_reminder_evening_time','student_reminder_hours_before','teacher_alert_hours_before','class_capacity','plan_ab_days','plan_c_days','allow_data_export','whatsapp','timetable','student_plans','billing'];
@@ -1037,6 +1119,7 @@ app.get('/api/status',async(req,res)=>{
     {id:'pilot',label:'Pilates With Neelam pilot',status:'live_tested',detail:'Real WhatsApp booking, student reminder and teacher alert confirmed live; demo/register and teacher menu regression-tested.'},
     {id:'payments',label:'Subscription payments (Razorpay)',status:cfg.live?'live':'test_mode',detail:cfg.live?'Live billing enabled.':'Test subscriptions, webhook, grace, pause/resume built. Live charging waits for Razorpay KYC approval (in progress).'},
     {id:'whatsapp_connect',label:'One-tap WhatsApp connect (Meta)',status:m.ready?'live':'pending_approval',detail:m.ready?'Embedded Signup ready.':'Guided checklist available now; one-tap connect waits for Meta Tech Provider approval.'},
+    {id:'auth_email',label:'Password reset & email verification',status:emailConfig().provider==='none'?'pending_config':'live',detail:emailConfig().provider==='none'?'Reset/verify links built and tested; email delivery waits for RESEND_API_KEY or EMAIL_WEBHOOK_URL on the server.':'Reset (1h) and verification (48h) links delivered by email.'},
     {id:'support',label:'Support',status:'live',detail:'AI FAQ assistant on this page + support@classbookingonchat.com.'}],
     security:['Passwords hashed (scrypt), never stored in plain text','Login sessions are httpOnly cookies; studios are isolated per account',
       'Webhook signatures verified when secrets are configured','Demo numbers masked; export anytime; deletion after identity verification',
@@ -1064,4 +1147,4 @@ app.get(['/login','/signup','/app','/app/*'],(req,res)=>res.sendFile(path.join(_
 app.get('*',(req,res)=>res.sendFile(path.join(__dirname,'public','index.html')));
 const port=process.env.PORT||3000;
 if(require.main===module)migrate().then(()=>app.listen(port,()=>console.log('ClassBookingOnChat on '+port)));
-module.exports={app,migrate,mem,hashPassword,verifyPassword,answerSupport,effectiveBillingStatus,razorpayConfig,metaConfig};
+module.exports={app,migrate,mem,emailConfig,hashPassword,verifyPassword,answerSupport,effectiveBillingStatus,razorpayConfig,metaConfig};

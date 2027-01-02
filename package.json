@@ -5,7 +5,7 @@
   "scripts": {
     "start": "node server.js",
     "check": "node --check server.js",
-    "test": "node test/auth.e2e.test.js"
+    "test": "node test/auth.e2e.test.js && node test/auth-tokens.test.js"
   },
   "dependencies": {
     "express": "^4.19.2",
