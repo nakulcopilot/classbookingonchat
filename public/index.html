@@ -598,7 +598,7 @@ body:not(.app-mode) #console{display:none}
 <div class="adopt-card"><h3>💬 Connect WhatsApp — your 4 steps</h3>
 <p>One-tap connect uses Meta’s official Embedded Signup. You only: <b>1)</b> enter the studio number, <b>2)</b> log in to Facebook and approve, <b>3)</b> enter the OTP, <b>4)</b> add a payment method for Meta fees.</p>
 <p>We automate the rest: WhatsApp Business account, booking connection, message templates and a test booking. Display-name/template approval by Meta can take 1–2 days.</p>
-<div id="metaStatus" class="note">Checking Meta connection status…</div>
+<div id="metaStatus" class="note">Checking Meta connection status…</div><p><button type="button" class="btn btn-primary" id="metaConnectBtn" disabled>Connect WhatsApp with Meta</button></p><p class="note"><a href="/privacy">Privacy policy</a> · <a href="/terms">Terms</a> · <a href="/data-deletion">Data deletion</a></p>
 <div class="adopt-actions"><a class="btn btn-ghost btn-small" href="#ready">Use the guided checklist →</a></div></div>
 </div></div></section>
 
@@ -1385,8 +1385,23 @@ async function loadTrustStatus(){
     g.innerHTML=d.components.map(c=>'<div class="adopt-card"><h3>'+esc(c.label)+'</h3><p><b>'+badge(c.status)+'</b></p><p>'+esc(c.detail)+'</p></div>').join('')
       +'<div class="adopt-card"><h3>Security basics</h3><ul class="trust-list">'+d.security.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>';
   }catch(e){const g=$('statusGrid');if(g)g.innerHTML='<div class="adopt-card">Status check unavailable right now — email support@classbookingonchat.com.</div>'}
+let metaSessionInfo=null;
+window.addEventListener('message',e=>{if(!/facebook\.com$/.test(new URL(e.origin).hostname))return;
+  try{const d=JSON.parse(e.data);if(d.type==='WA_EMBEDDED_SIGNUP'&&d.event&&d.event.startsWith('FINISH'))metaSessionInfo=d.data;}catch{}});
+async function launchMetaEmbeddedSignup(){
+  const btn=$('metaConnectBtn');btn.disabled=true;btn.textContent='Opening Meta…';
+  try{const s=await api('/api/meta/embedded-signup/session',{method:'POST',body:'{}'});
+    await new Promise((resolve,reject)=>{window.fbAsyncInit=()=>{FB.init({appId:s.app_id,autoLogAppEvents:true,xfbml:true,version:'v23.0'});resolve()};
+      const js=document.createElement('script');js.src='https://connect.facebook.net/en_US/sdk.js';js.onerror=reject;document.head.appendChild(js);});
+    FB.login(async response=>{const code=response.authResponse&&response.authResponse.code;
+      if(!code||!metaSessionInfo){btn.disabled=false;btn.textContent='Connect WhatsApp with Meta';return}
+      const done=await api('/api/meta/embedded-signup/complete',{method:'POST',body:JSON.stringify({code,...metaSessionInfo})});
+      btn.textContent=done.connected?'✅ WhatsApp connected':'Connection recorded — finishing setup';},
+      {config_id:s.config_id,response_type:'code',override_default_response_type:true,extras:{setup:{},sessionInfoVersion:3}});
+  }catch(e){btn.disabled=false;btn.textContent='Connect WhatsApp with Meta';alert('Please log in to your studio console first, then connect WhatsApp.');}}
   try{const m=await api('/api/meta/status');const el=$('metaStatus');if(el)
     el.innerHTML='<b>'+(m.embedded_signup_ready?'✅ One-tap connect is ready.':'⏳ One-tap connect: awaiting Meta Tech Provider approval.')+'</b> '+esc(m.note);
+    const mb=$('metaConnectBtn');if(mb){mb.disabled=!m.embedded_signup_ready;mb.onclick=launchMetaEmbeddedSignup;}
   }catch(e){}
 }
 const SUPPORT_CHIPS=['Can I use my personal number?','What does it cost?','I just got a new number','What if I miss a payment?','How do students book?'];
