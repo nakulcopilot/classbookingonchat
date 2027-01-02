@@ -336,7 +336,17 @@ body:not(.app-mode) #console{display:none}
 <div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" placeholder="you@studio.com" required></div>
 <div class="field"><label>Password</label><input name="password" type="password" autocomplete="current-password" placeholder="Your password" required></div>
 <button class="btn btn-primary" style="width:100%" id="loginBtn">Log in to my studio →</button>
+<p class="note" style="text-align:center"><a href="#" onclick="return showResetRequest(event)">Forgot password?</a></p>
 <p class="note" style="text-align:center">New here? <a href="/signup">Create your free studio account</a> · Students never log in — they book on WhatsApp.</p>
+</form>
+<form id="resetRequestForm" onsubmit="return submitResetRequest(event)" hidden>
+<div class="field"><label>Email</label><input name="email" type="email" autocomplete="email" placeholder="you@studio.com" required></div>
+<button class="btn btn-primary" style="width:100%">Email me a reset link →</button>
+<p class="note" style="text-align:center">Link valid 1 hour. <a href="/login">Back to log in</a></p>
+</form>
+<form id="resetConfirmForm" onsubmit="return submitResetConfirm(event)" hidden>
+<div class="field"><label>New password</label><input name="password" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters" required></div>
+<button class="btn btn-primary" style="width:100%">Set new password →</button>
 </form>
 <form id="signupForm" onsubmit="return submitSignup(event)" hidden>
 <div class="field"><label>Your name (teacher / owner)</label><input name="name" autocomplete="name" placeholder="e.g. Neelam Chaudhari" required></div>
@@ -664,6 +674,23 @@ function showAuth(mode){
   $('authSub').textContent=signup?'Free 14-day trial. Your own private console — students book on WhatsApp, no app for them.':'Log in to manage only your studio — schedule, students, bookings and settings.';
   $('authErr').classList.remove('show');
   try{history.replaceState(null,'',signup?'/signup':'/login')}catch(e){}}
+function showResetRequest(e){if(e)e.preventDefault();$('auth').hidden=false;document.body.classList.add('auth-mode');
+  $('loginForm').hidden=true;$('signupForm').hidden=true;$('resetConfirmForm').hidden=true;$('resetRequestForm').hidden=false;
+  $('authTitle').textContent='Reset your password';$('authSub').textContent='We email you a single-use link, valid 1 hour.';return false}
+async function submitResetRequest(e){e.preventDefault();const f=new FormData(e.target);
+  try{const d=await api('/api/auth/password-reset/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:f.get('email')})});
+    authError(d.message);$('authErr').style.background='#ecfdf5';}catch(err){authError(err.message)}return false}
+async function submitResetConfirm(e){e.preventDefault();const f=new FormData(e.target);
+  const token=new URLSearchParams(location.search).get('reset_token');
+  try{await api('/api/auth/password-reset/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,password:f.get('password')})});
+    location.href='/login';}catch(err){authError(err.message)}return false}
+async function handleAuthLinkParams(){const q=new URLSearchParams(location.search);
+  if(q.get('reset_token')){$('auth').hidden=false;document.body.classList.add('auth-mode');
+    $('loginForm').hidden=true;$('signupForm').hidden=true;$('resetRequestForm').hidden=true;$('resetConfirmForm').hidden=false;
+    $('authTitle').textContent='Set a new password';return true}
+  if(q.get('verify_token')){try{await api('/api/auth/email-verification/confirm',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:q.get('verify_token')})});
+    showAuth('login');authError('Email verified ✓ Please log in.');}catch(err){showAuth('login');authError(err.message)}return true}
+  return false}
 function authError(msg){const e=$('authErr');e.textContent=msg;e.classList.add('show')}
 async function submitLogin(e){e.preventDefault();const f=new FormData(e.target);const btn=$('loginBtn');
   btn.disabled=true;btn.textContent='Logging in…';
@@ -1166,7 +1193,7 @@ async function boot(){
   }else if(AUTH_MODE){
     const me=await refreshAuthNav();
     if(me){location.replace('/app');return}
-    showAuth(location.pathname==='/signup'?'signup':'login');
+    if(!await handleAuthLinkParams())showAuth(location.pathname==='/signup'?'signup':'login');
     renderTabs();
   }else{
     refreshAuthNav();
